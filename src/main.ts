@@ -411,19 +411,24 @@ function guessNo(): void {
   if (!guessed) return;
   const id = guessed.id;
   guessed = null;
-  gsap.timeline({
-    onComplete: () => {
-      ui.reveal.hidden = true;
-      needGame().reject(id);
-      syncBinder();
-      syncUndo();
-      busy = false;
-      refill();
-      step();
-    },
-  })
-    .to(ui.revealCard, { rotationY: 360, scale: 0.4, opacity: 0, duration: t(0.5), ease: 'power2.in' })
-    .to(ui.reveal, { opacity: 0, duration: t(0.25) }, '-=0.2');
+  const next = (): void => {
+    ui.reveal.hidden = true;
+    needGame().reject(id);
+    syncBinder();
+    syncUndo();
+    busy = false;
+    refill();
+    step();
+  };
+  // sin animaciones se sigue de inmediato: una línea de tiempo de duración 0 con '-=' nunca termina
+  if (reduce) {
+    gsap.set(ui.reveal, { opacity: 0 });
+    next();
+    return;
+  }
+  gsap.timeline({ onComplete: next })
+    .to(ui.revealCard, { rotationY: 360, scale: 0.4, opacity: 0, duration: 0.5, ease: 'power2.in' })
+    .to(ui.reveal, { opacity: 0, duration: 0.25 }, '-=0.2');
 }
 
 function closeReveal(then?: () => void): void {

@@ -22,7 +22,12 @@ export function prepare(
   data: Dataset, positions: PositionsFile | null, traits: TraitsFile | null = null, units: UnitsFile | null = null,
   kpopping: KpoppingFile | null = null,
 ): Idol[] {
-  const groups = new Map(data.groups.map((g) => [g.id, g]));
+  // Kpopping da el debut oficial (Wikidata a veces da el año en que se formó) y las victorias en programas musicales
+  const groups = new Map(data.groups.map((g) => {
+    const kg = kpopping?.groups?.[g.wikidata ?? g.id];
+    if (!kg) return [g.id, g];
+    return [g.id, { ...g, debut: kg.debut ?? g.debut, wins: kg.firstWin ? Math.max(kg.wins, 1) : kg.wins }];
+  }));
   const key = (i: { wikidata: string | null; id: string }) => i.wikidata ?? i.id;
   const kp = (i: { wikidata: string | null; id: string }) => kpopping?.idols[key(i)];
   // las de prensa mandan; si no hay, las del perfil de Kpopping, enlazadas a ese perfil
@@ -56,6 +61,7 @@ export function prepare(
       groupInfo: group,
       gender: p?.gender ?? group?.gender ?? null,
       mbti: p?.mbti ?? null,
+      military: served(i, p?.military, p?.gender ?? group?.gender ?? null),
       positions: sourced(i),
       // Wikidata primero (cada dato tiene referencia); Kpopping llena lo que falta
       traits: {
@@ -98,6 +104,16 @@ export function prepare(
     sorted[sorted.length - 1].maknae = true;
   }
   return idols;
+}
+
+// Sin registro de Kpopping: las mujeres, los que no son coreanos y los nacidos desde 2000 no lo han hecho
+function served(i: { birth: string | null; nationality?: string[] | null }, kp: 'served' | 'serving' | undefined,
+  gender: 'f' | 'm' | null): boolean | null {
+  if (kp) return true;
+  if (gender === 'f') return false;
+  if (gender !== 'm') return null;
+  if (i.nationality && !i.nationality.includes('KR')) return false;
+  return i.birth && Number(i.birth.slice(0, 4)) >= 2000 ? false : null;
 }
 
 const pos = (re: RegExp) => (i: Idol): Answerable =>
@@ -220,13 +236,23 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
     return null;
   });
   add('solo', '¿Ha lanzado música como solista?', (i) => i.solo);
+  add('military', '¿Ya hizo el servicio militar o lo está haciendo?', (i) => i.military);
 
   // su grupo
   flavor = 1.6;
   add('group-big', '¿Su grupo es grande, de 7 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 7 : null), 'size');
   add('group-huge', '¿Su grupo es enorme, de 12 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 12 : null), 'size');
   add('group-small', '¿Su grupo es chico, de 4 integrantes o menos?', (i) => (i.groupSize ? i.groupSize <= 4 : null), 'size');
-  add('foreign', '¿Es de un país distinto al del resto de su grupo?', (i) => i.foreign);
+  const wins = (i: Idol) => (typeof i.groupInfo?.wins === 'number' ? i.groupInfo.wins : null);
+  add('music-win', '¿Su grupo ha ganado en algún programa musical, como Inkigayo o Music Bank?', (i) => {
+    const w = wins(i);
+    return w === null ? null : w > 0;
+  }, 'wins');
+  add('wins-10', '¿Su grupo ha ganado 10 o más veces en programas musicales?', (i) => {
+    const w = wins(i);
+    return w === null ? null : w >= 10;
+  }, 'wins');
+  add('foreign', '¿Es de un país distinto al de la mayoría de su grupo?', (i) => i.foreign);
   add('stage-name', '¿Su nombre artístico es distinto de su nombre real?', (i) => {
     const real = i.birthName?.replace(/\s/g, '');
     const stage = i.hangul?.replace(/\s/g, '');
@@ -263,7 +289,8 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('hanlim', '¿Estudió en Hanlim, la escuela de artes?', (i) =>
     i.traits.schools ? i.traits.schools.some((s) => /Hanlim/i.test(s)) : null, 'school');
   add('university', '¿Fue a la universidad?', (i) => i.traits.university ?? null);
-  // el MBTI es tema de conversación entre fans: cada letra por separado
+  // el MBTI es tema de conversación entre fans, pero no todos lo saben: cada letra por separado y sin prioridad
+  flavor = 0.7;
   const MBTI: [number, string, string][] = [
     [0, 'E', '¿Su MBTI es extrovertido, con E?'],
     [1, 'N', '¿Su MBTI es intuitivo, con N?'],
@@ -272,9 +299,6 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   ];
   for (const [k, letter, text] of MBTI) {
     add(`mbti-${letter}`, text, (i) => (i.mbti ? i.mbti[k] === letter : null), 'mbti');
-  }
-  for (const b of ['A', 'B', 'O', 'AB'] as const) {
-    add(`blood-${b}`, `¿Su tipo de sangre es ${b}?`, (i) => (i.traits.blood ? i.traits.blood === b : null), 'blood');
   }
 
   // el motor descarta las que no separan a nadie

@@ -47,6 +47,8 @@ export interface Group {
   disbanded?: string | null;
   // artículos de Wikipedia sobre el grupo, en todos los idiomas: mide qué tan conocido es
   links?: number;
+  // victorias en programas musicales según Kpopping; null o ausente = no se sabe
+  wins?: number | null;
 }
 
 export interface IdolRecord {
@@ -133,8 +135,20 @@ export interface KpoppingIdol {
   // región de Corea del Sur deducida de su ciudad natal, con los mismos nombres que Traits.region
   region?: string;
   schools?: string[];
+  // servicio militar: ya lo terminó o lo está haciendo
+  military?: 'served' | 'serving';
   // cuántos usuarios de Kpopping lo tienen de bias
   bias: number;
+}
+
+export interface KpoppingGroup {
+  url: string;
+  // debut oficial (Wikidata a veces da el año en que se formó el grupo)
+  debut?: string;
+  // primera victoria en un programa musical
+  firstWin?: string;
+  // victorias en programas musicales registradas en Kpopping
+  wins: number;
 }
 
 export interface KpoppingFile {
@@ -142,6 +156,8 @@ export interface KpoppingFile {
   release: string;
   generated: string;
   idols: Record<string, KpoppingIdol>;
+  // por QID del grupo
+  groups: Record<string, KpoppingGroup>;
   // QIDs repetidos en Wikidata (la misma persona dos veces): el juego los saca
   duplicates: string[];
 }
@@ -158,6 +174,8 @@ export interface Idol extends IdolRecord {
   gender: 'f' | 'm' | null;
   // tipo MBTI de cuatro letras, p. ej. 'ENFP'
   mbti: string | null;
+  // hizo o está haciendo el servicio militar
+  military: boolean | null;
   // posiciones con fuente de prensa (positions.json) o, si no hay, las de su perfil en Kpopping;
   // null si no hay ninguna (no descarta a nadie)
   positions: PositionClaim[] | null;

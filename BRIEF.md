@@ -53,7 +53,8 @@ Una ficha por idol en `public/data/idols.json`:
 | Nombre artístico, nombre real, grupo, fecha de nacimiento, nacionalidad | Wikidata (CC0) o perfiles públicos, escritos por nosotros |
 | Maknae, persona mayor, nacida antes de X | Calculado a partir de las fechas |
 | Posiciones, líder, center, visual | `positions.json`: cada posición cita un artículo de prensa coreana que la menciona. Las que no tienen fuente quedan como borrador y el juego no las usa. Si un idol no tiene ninguna, se usan las de su perfil en Kpopping |
-| Altura, tipo de sangre, MBTI, ciudad natal, popularidad | `kpopping.json`, del export público de Kpopping. Wikidata manda cuando tiene el dato |
+| Altura, MBTI, ciudad natal, popularidad, servicio militar | `kpopping.json`, del export público de Kpopping. Wikidata manda cuando tiene el dato |
+| Debut oficial del grupo, victorias en programas musicales | `kpopping.json`. El debut de Kpopping reemplaza al de Wikidata, que a veces es el año en que se formó el grupo (tripleS: 2022 en Wikidata, debut en 2023) |
 | Subunidad, solo | Llenado a mano |
 | Color representativo | Perfiles públicos |
 | Foto | Wikimedia Commons, solo CC0 / CC BY / CC BY-SA, con autor y licencia guardados para los créditos |
@@ -79,7 +80,7 @@ Wikidata se atrasa con los grupos nuevos (no tiene ninguna de las 16 subunidades
 
 No usamos dbkpop: no publica licencia ni API, no registra subunidades y sus fotos no son libres.
 
-**Kpopping:** cada mes publica gratis un "Public database export" (SQLite) en https://kpopping.com/devs/downloads. Es distinto del Developer Pack de Kpopping+, que es de pago y tiene su propia licencia, y que no usamos. Del export público tomamos solo lo que el juego pregunta: posiciones, altura, tipo de sangre, MBTI, región de nacimiento, escuelas, cantidad de fans que lo tienen de bias y género. Los créditos dicen "Data provided by Kpopping" con la versión del export.
+**Kpopping:** cada mes publica gratis un "Public database export" (SQLite) en https://kpopping.com/devs/downloads. Es distinto del Developer Pack de Kpopping+, que es de pago y tiene su propia licencia, y que no usamos. Del export público tomamos solo lo que el juego pregunta: posiciones, altura, MBTI, región de nacimiento, escuelas, servicio militar, cantidad de fans que lo tienen de bias y género; y de los grupos, el debut oficial y las victorias en programas musicales. Los créditos dicen "Data provided by Kpopping" con la versión del export.
 
 - El archivo está detrás de una verificación de Cloudflare: hay que bajarlo desde el navegador a Descargas. `pnpm kpopping` toma el más reciente de ahí (o una ruta como argumento) y escribe `kpopping.json`. Si no lo encuentra, deja el anterior.
 - Kpopping no guarda IDs de Wikidata: se cruza por cumpleaños más nombre, o por nombre dentro del grupo (un 90 % de nuestros idols).
@@ -122,7 +123,10 @@ Solo descarga lo nuevo o lo que cambió. Si una cara queda chica o cortada, se c
 - Cada respuesta multiplica el peso de cada idol según lo probable que sea esa respuesta si fuera su bias. Así, un error de la persona no elimina al idol correcto para siempre.
 - La siguiente pregunta es la que divide el peso restante lo más cerca posible de 50/50.
 - Nunca pregunta por el nombre de un grupo ("¿Está en STAYC?") ni por agencias con menos de 4 grupos: sería hacer trampa. Solo rasgos que un fan conoce de su bias: chica o chico, generación y año de debut, agencia grande, nacionalidad, año y mes de nacimiento, si es líder, maknae o la mayor, posiciones, subunidades, solista.
-- Las preguntas tienen que sentirse como adivinar a una persona, no como leer su ficha: si actúa, si compone, si fue modelo, si toca un instrumento, si nació en Seúl o en Busan, si estudió en SOPA o Hanlim, si fue a la universidad, su tipo de sangre, su MBTI letra por letra, cuánto mide, su signo, si su grupo es grande, si es de otro país que el resto. El motor les da ventaja (×1,6) sobre las fechas cuando dividen casi igual de bien.
+- Las preguntas tienen que sentirse como adivinar a una persona, no como leer su ficha: si actúa, si compone, si fue modelo, si toca un instrumento, si nació en Seúl o en Busan, si estudió en SOPA o Hanlim, si fue a la universidad, si hizo el servicio militar, su MBTI letra por letra, cuánto mide, su signo, si su grupo es grande, si su grupo ha ganado en programas musicales, si es de otro país que la mayoría. El motor les da ventaja (×1,6) sobre las fechas cuando dividen casi igual de bien; el MBTI va con menos prioridad (×0,7) porque no todos lo saben.
+- No se pregunta el tipo de sangre: pocos fans lo saben.
+- Cada pregunta se sortea entre las que separan casi igual de bien (al principio, las que llegan al 55 % de la mejor; después, al 80 %), así que cada partida empieza distinto.
+- El motor tolera errores: un "sí" o un "no" equivocado baja mucho al bias, pero no lo saca del juego.
 - Estos rasgos vienen de Wikidata con `pnpm traits` (también corre dentro de `pnpm sync`) y se guardan en `traits.json`. Wikidata no dice "no actúa": que no figure cuenta como "no" solo si el idol tiene 10 artículos de Wikipedia o más; si no, queda como desconocido.
 - Cada idol parte con un peso según qué tan conocido es: cuántos fans de Kpopping lo tienen de bias, elevado a 0,6 para que los menos conocidos no queden en cero. Los que no están en Kpopping se estiman en la misma escala con los artículos de Wikipedia del grupo y del idol.
 - El juego arriesga cuando un idol concentra más del 80 % del peso, o al llegar a 20 preguntas.

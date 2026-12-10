@@ -5,16 +5,16 @@ import type { AnswerKey, Idol, Question } from './types.ts';
 
 // [si el dato es verdadero, si el dato es falso]
 export const ANSWERS: Record<AnswerKey, readonly [number, number]> = {
-  si: [0.92, 0.08],
+  si: [0.85, 0.15],
   prob: [0.72, 0.28],
   nose: [1, 1],
   probno: [0.28, 0.72],
-  no: [0.08, 0.92],
+  no: [0.15, 0.85],
 };
 
 const ALIVE_RATIO = 0.1; // por debajo de 10 % del mejor peso, la photocard se tacha
 const GUESS_SHARE = 0.8;
-const MAX_TURNS = 20;
+const MAX_TURNS = 25;
 
 export interface LogEntry {
   q: string;
@@ -174,9 +174,13 @@ export class Game {
     });
     if (!cands.length) return null;
     cands.sort((a, b) => b.score - a.score);
-    // entre las preguntas casi igual de buenas, una al azar para que cada partida sea distinta
-    const near = cands.filter((c) => c.score >= cands[0].score - 0.03);
-    return near[Math.floor(Math.random() * near.length)].q;
+    // sorteo entre las que separan casi igual de bien, para que cada partida sea distinta.
+    // Al principio hay muchas igual de útiles y el margen es más ancho; después se afina.
+    const margin = this.turns < 3 ? 0.55 : 0.8;
+    const near = cands.filter((c) => c.score >= cands[0].score * margin);
+    let r = Math.random() * near.reduce((s, c) => s + c.score, 0);
+    for (const c of near) if ((r -= c.score) <= 0) return c.q;
+    return near[0].q;
   }
 
   ask(q: Question): void {

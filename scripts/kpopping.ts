@@ -47,14 +47,20 @@ console.log(`Export ${release}: ${gz}`);
 
 interface Row { id: string; slug: string; stage_name: string; native_name: string | null; full_name: string | null;
   other_names: string | null; birthdate: string | null; gender: string | null; height: string | null;
-  blood_type: string | null; mbti: string | null; hometown: string | null; education: string | null; bias_count: string | null }
+  blood_type: string | null; mbti: string | null; hometown: string | null; education: string | null; bias_count: string | null;
+  enlistment_date: string | null; discharge_date: string | null }
 interface Member { group_id: string; idol_id: string; position: string | null; priority: string | null; leave_date: string | null }
 
 const db = new DatabaseSync(sqlitePath.pathname, { readOnly: true });
 const kp = db.prepare(`SELECT id, slug, stage_name, native_name, full_name, other_names, birthdate, gender, height,
-  blood_type, mbti, hometown, education, bias_count FROM idols`).all() as unknown as Row[];
-const groupNames = new Map((db.prepare('SELECT id, name, native_name FROM groups').all() as unknown as
-  { id: string; name: string; native_name: string | null }[]).map((g) => [g.id, [g.name, g.native_name]]));
+  blood_type, mbti, hometown, education, bias_count, enlistment_date, discharge_date FROM idols`).all() as unknown as Row[];
+interface GroupRow { id: string; slug: string; name: string; native_name: string | null; debut_date: string | null; first_win_date: string | null }
+const kpGroups = db.prepare('SELECT id, slug, name, native_name, debut_date, first_win_date FROM groups').all() as unknown as GroupRow[];
+const groupNames = new Map(kpGroups.map((g) => [g.id, [g.name, g.native_name]]));
+// victorias en programas musicales (Inkigayo, Music Bank, M Countdown…) por grupo
+const wins = new Map((db.prepare(`SELECT winner_group_id AS id, COUNT(*) AS n FROM music_show_episodes
+  WHERE winner_group_id IS NOT NULL AND winner_group_id != '' GROUP BY 1`).all() as unknown as { id: string; n: number }[])
+  .map((r) => [r.id, Number(r.n)]));
 const members = db.prepare('SELECT group_id, idol_id, position, priority, leave_date FROM group_members').all() as unknown as Member[];
 
 // "Cha Eunwoo", "D.O.", "허윤진" → comparables: minúsculas, sin acentos, espacios ni signos
@@ -91,9 +97,11 @@ function match(i: IdolRecord): Row | null {
 }
 
 // la membresía del grupo que tenemos como principal; si no, la que Kpopping muestra primero
+const ownMembership = (r: Row, group: string) =>
+  (membershipsOf.get(r.id) ?? []).find((x) => (groupNames.get(x.group_id) ?? []).some((n) => norm(n) === group));
 function roles(r: Row, group: string): string[] | undefined {
   const list = membershipsOf.get(r.id) ?? [];
-  const m = list.find((x) => (groupNames.get(x.group_id) ?? []).some((n) => norm(n) === group))
+  const m = ownMembership(r, group)
     ?? [...list].filter((x) => !x.leave_date).sort((a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0))[0];
   const out = (m?.position ?? '').split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
   return out.length ? out : undefined;
@@ -140,15 +148,30 @@ function profile(i: IdolRecord, r: Row): KpoppingIdol {
   if (reg) p.region = reg;
   const schools = (r.education ?? '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
   if (schools.length) p.schools = schools;
+  const day = (d: string | null) => (/^\d{4}-\d{2}-\d{2}/.test(d ?? '') ? d!.slice(0, 10) : null);
+  const [inDay, outDay] = [day(r.enlistment_date), day(r.discharge_date)];
+  if (outDay && outDay <= today) p.military = 'served';
+  else if (inDay && inDay <= today) p.military = 'serving';
   return p;
 }
 
+const today = new Date().toISOString().slice(0, 10);
 const out: KpoppingFile = {
   source: `Kpopping, public database export ${release} (https://kpopping.com/devs/downloads). Data provided by Kpopping.`,
   release,
   generated: new Date().toISOString().slice(0, 10),
   idols: {},
+  groups: {},
   duplicates: [],
+};
+// grupo de Kpopping de cada grupo nuestro: el que comparten sus integrantes enlazados
+const votes = new Map<string, Map<string, number>>();
+const vote = (i: IdolRecord, r: Row) => {
+  const m = i.group && ownMembership(r, groupName.get(i.group) ?? '');
+  if (!m || !i.group) return;
+  const v = votes.get(i.group) ?? new Map<string, number>();
+  v.set(m.group_id, (v.get(m.group_id) ?? 0) + 1);
+  votes.set(i.group, v);
 };
 // la ficha más documentada; a igual documentación, la que tiene cumpleaños y un ID con nombre (no 'verivery')
 const score = (i: IdolRecord) => (i.links ?? 0) + (i.birth ? 2 : 0) + (i.id !== i.group ? 1 : 0);
@@ -171,10 +194,26 @@ for (const i of data.idols) {
   }
   owner.set(r.id, i);
   out.idols[key] = profile(i, r);
+  vote(i, r);
+}
+const kpGroup = new Map(kpGroups.map((g) => [g.id, g]));
+for (const g of data.groups) {
+  const best = [...(votes.get(g.id) ?? [])].sort((a, b) => b[1] - a[1])[0];
+  const kg = best && kpGroup.get(best[0]);
+  if (!kg) continue;
+  const debut = /^\d{4}-\d{2}-\d{2}/.test(kg.debut_date ?? '') ? kg.debut_date!.slice(0, 10) : undefined;
+  const firstWin = /^\d{4}-\d{2}-\d{2}/.test(kg.first_win_date ?? '') ? kg.first_win_date!.slice(0, 10) : undefined;
+  out.groups[g.wikidata ?? g.id] = {
+    url: `https://kpopping.com/profiles/group/${kg.slug}`,
+    ...(debut && { debut }),
+    ...(firstWin && { firstWin }),
+    wins: wins.get(kg.id) ?? 0,
+  };
 }
 await writeFile(OUT, `${JSON.stringify(out, null, 1)}\n`);
 const n = Object.keys(out.idols).length;
 const has = (k: keyof KpoppingIdol) => Object.values(out.idols).filter((p) => p[k] !== undefined).length;
 console.log(`kpopping.json: ${n} de ${data.idols.length} idols enlazados (${missing} sin perfil en Kpopping), ` +
   `${out.duplicates.length} repetidos. Con posiciones ${has('roles')}, altura ${has('heightCm')}, sangre ${has('blood')}, ` +
-  `MBTI ${has('mbti')}, región ${has('region')}.`);
+  `MBTI ${has('mbti')}, región ${has('region')}, servicio militar ${has('military')}. ` +
+  `${Object.keys(out.groups).length} grupos enlazados.`);
