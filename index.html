@@ -29,7 +29,12 @@
   <section class="side">
     <div class="panel" id="p-inicio">
       <div class="strip"><h1>¿Quién es tu bias?</h1></div>
-      <p class="hand">Piensa en tu idol favorito. Yo hago preguntas y tacho photocards hasta adivinarlo.</p>
+      <div class="sheet" id="intro-note">
+        <span class="holes" aria-hidden="true"><span></span><span></span><span></span></span>
+        <p>Piensa en tu idol favorito.</p>
+        <p>Yo pregunto, tú respondes, y voy tachando photocards hasta dar con tu bias.</p>
+        <p class="stamp" id="stamp" title="En este navegador" hidden><b id="stamp-n">0</b> <span id="stamp-label">bias adivinados</span></p>
+      </div>
       <button class="sticker big" id="btn-start" type="button" style="--c: #7CE0B8; --r: -3deg">Empezar</button>
     </div>
 
@@ -107,7 +112,7 @@
   <h2 id="credits-title">Créditos</h2>
   <p>Juego de fans, sin relación con los artistas ni sus agencias.</p>
   <ul id="credits-list"></ul>
-  <p>Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Gaegu (licencia OFL).</p>
+  <p>Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Patrick Hand (licencia OFL).</p>
   <form method="dialog"><button class="sticker" type="submit" style="--c: #FFE14D">Cerrar</button></form>
 </dialog>
 

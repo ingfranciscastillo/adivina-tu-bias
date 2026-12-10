@@ -1,7 +1,7 @@
 import '@fontsource-variable/hubot-sans/standard.css';
 import '@fontsource-variable/mona-sans/standard.css';
-import '@fontsource/gaegu/latin-400.css';
-import '@fontsource/gaegu/latin-700.css';
+// letra a mano con acentos (Gaegu no tiene á, é, ñ…)
+import '@fontsource/patrick-hand/latin-400.css';
 import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
@@ -18,6 +18,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const t = (s: number): number => (reduce ? 0 : s);
 const SLOTS = 9;
 const MISSES_KEY = 'adivina-tu-bias:fallos';
+const WINS_KEY = 'adivina-tu-bias:adivinados';
+// cada cuánto cambia una photocard de la portada; con "reducir movimiento", más lento y con un fundido
+const ROTATE_MS = reduce ? 6000 : 3200;
 const X_SVG = '<svg class="x" viewBox="0 0 110 170" aria-hidden="true"><path pathLength="1" d="M14 34 C40 70 70 110 98 140"/><path pathLength="1" d="M96 30 C70 64 44 104 12 144"/></svg>';
 const SCREENS = ['inicio', 'juego', 'fallo', 'error'] as const;
 type Screen = (typeof SCREENS)[number];
@@ -37,6 +40,8 @@ const ui = {
 interface CardRef {
   li: HTMLLIElement;
   card: HTMLDivElement;
+  // la foto ya está dibujada en el canvas
+  ready: Promise<void>;
 }
 
 let data: Dataset;
@@ -48,6 +53,8 @@ let slots: string[] = [];
 const cards = new Map<string, CardRef>();
 let busy = false;
 let guessed: Idol | null = null;
+let rotateTimer = 0;
+let rotatePaused = false;
 
 void boot();
 
@@ -111,8 +118,8 @@ function makePocket(idol: Idol): HTMLLIElement {
   tag.textContent = idol.stage;
   card.append(tag);
   li.append(card);
-  void renderPortrait(cv, idol, { cell: 5.5 });
-  cards.set(idol.id, { li, card });
+  const ready = renderPortrait(cv, idol, { cell: 5.5 }).catch(() => {});
+  cards.set(idol.id, { li, card, ready });
   return li;
 }
 
@@ -163,16 +170,66 @@ function syncBinder(): number {
   return crossed;
 }
 
-// las 9 primeras photocards, alternando grupos para que el binder no muestre solo uno
-function firstSlots(): string[] {
-  const byGroup = new Map<string, Idol[]>();
-  for (const i of idols) byGroup.set(i.group ?? i.id, [...(byGroup.get(i.group ?? i.id) ?? []), i]);
-  const queues = [...byGroup.values()];
+// photocards al azar entre las que tienen foto, una por grupo; las más conocidas salen más seguido
+function drawIdols(n: number, taken: Set<string> = new Set(), takenGroups: Set<string> = new Set()): string[] {
+  const pool = idols.filter((i) => i.photo && !taken.has(i.id));
+  const from = pool.length >= n ? pool : idols.filter((i) => !taken.has(i.id));
+  // sorteo ponderado: clave = azar^(1/peso), se quedan las claves más altas. Peso = popularidad al cuadrado:
+  // casi siempre caras conocidas, con alguna sorpresa
+  const keyed = from.map((i) => ({ i, k: Math.random() ** (1 / (i.prior || 1) ** 2) })).sort((a, b) => b.k - a.k);
   const out: string[] = [];
-  for (let k = 0; out.length < Math.min(SLOTS, idols.length); k++) {
-    for (const q of queues) if (q[k] && out.length < SLOTS) out.push(q[k].id);
+  const groups = new Set(takenGroups);
+  for (const { i } of keyed) {
+    const g = i.group ?? i.id;
+    if (groups.has(g)) continue;
+    groups.add(g);
+    out.push(i.id);
+    if (out.length === n) break;
   }
   return out;
+}
+const firstSlots = (): string[] => drawIdols(Math.min(SLOTS, idols.length));
+
+// en la portada, una photocard al azar se da vuelta y aparece otra
+function startRotation(): void {
+  stopRotation();
+  if (idols.length <= SLOTS) return;
+  rotateTimer = window.setInterval(() => void rotateOne(), ROTATE_MS);
+}
+function stopRotation(): void {
+  window.clearInterval(rotateTimer);
+}
+async function rotateOne(): Promise<void> {
+  if (rotatePaused || document.hidden || !document.body.classList.contains('is-inicio')) return;
+  const k = Math.floor(Math.random() * slots.length);
+  const groups = new Set(slots.filter((_, n) => n !== k).map((id) => idolById(id).group ?? id));
+  const [next] = drawIdols(1, new Set(slots), groups);
+  const old = cards.get(slots[k]);
+  if (!next || !old) return;
+  const li = makePocket(idolById(next));
+  // se da vuelta cuando la foto nueva ya está dibujada, para no mostrar un hueco
+  await cards.get(next)!.ready;
+  if (!document.body.classList.contains('is-inicio')) { cards.delete(next); return; }
+  cards.delete(slots[k]);
+  slots[k] = next;
+  if (reduce) {
+    gsap.to(old.li, {
+      opacity: 0, duration: 0.3,
+      onComplete: () => {
+        old.li.replaceWith(li);
+        gsap.fromTo(li, { opacity: 0 }, { opacity: 1, duration: 0.4, clearProps: 'opacity' });
+      },
+    });
+    return;
+  }
+  gsap.to(old.li, {
+    rotationY: 90, transformPerspective: 700, duration: 0.22, ease: 'power2.in',
+    onComplete: () => {
+      old.li.replaceWith(li);
+      gsap.fromTo(li, { rotationY: -90, transformPerspective: 700 },
+        { rotationY: 0, duration: 0.4, ease: 'back.out(1.8)', clearProps: 'transform' });
+    },
+  });
 }
 
 // con más de 9 candidatos, las photocards tachadas se cambian por las siguientes
@@ -198,14 +255,14 @@ function refill(): void {
   });
 }
 
+// desde la portada se juega con las photocards que están a la vista; las partidas siguientes reparten otras
 function resetBinder(): void {
-  const fresh = firstSlots();
-  if (fresh.join() !== slots.join()) {
-    slots = fresh;
-    buildBinder();
+  if (document.body.classList.contains('is-inicio')) {
+    for (const { card } of cards.values()) uncross(card);
     return;
   }
-  for (const { card } of cards.values()) uncross(card);
+  slots = firstSlots();
+  buildBinder();
 }
 
 /* ---------- pantallas ---------- */
@@ -222,17 +279,21 @@ function syncUndo(): void {
 }
 
 function intro(): void {
+  showWins();
+  startRotation();
   gsap.timeline()
     .from('.pocket', {
       y: -90, opacity: 0, rotation: () => gsap.utils.random(-16, 16),
       duration: t(0.55), stagger: t(0.06), ease: 'back.out(1.6)', clearProps: 'transform,opacity',
     }, 0.1)
     .from('#p-inicio .strip', { scale: 0.7, rotation: -12, opacity: 0, duration: t(0.6), ease: 'back.out(1.8)', clearProps: 'transform,opacity' }, 0.2)
-    .from('#p-inicio .hand, #p-inicio .small', { y: 16, opacity: 0, duration: t(0.4), stagger: t(0.1), clearProps: 'transform,opacity' }, '-=0.25')
+    .from('#intro-note', { y: 30, rotation: 6, opacity: 0, duration: t(0.5), ease: 'back.out(1.6)', clearProps: 'transform,opacity' }, '-=0.3')
+    .from('#stamp:not([hidden])', { scale: 2.4, opacity: 0, duration: t(0.35), ease: 'power4.in', clearProps: 'transform,opacity' }, '-=0.05')
     .from('#btn-start', { scale: 0, rotation: -30, duration: t(0.5), ease: 'back.out(2.2)', clearProps: 'transform' }, '-=0.2');
 }
 
 function startGame(): void {
+  stopRotation();
   needGame().reset();
   guessed = null;
   busy = false;
@@ -335,7 +396,9 @@ function guessYes(): void {
   if (!guessed) return;
   const n = needGame().turns;
   $('#reveal-kicker').textContent = '¡Lo sabía!';
-  $('#reveal-sub').textContent = `Adiviné a ${guessed.stage} en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}.`;
+  const wins = addWin();
+  $('#reveal-sub').textContent = `Adiviné a ${guessed.stage} en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}.` +
+    (wins > 1 ? ` Ya van ${wins} bias adivinados.` : '');
   $('#reveal-ask').hidden = true;
   $('#reveal-done').hidden = false;
   gsap.fromTo('#reveal-done', { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: t(0.3) });
@@ -479,6 +542,29 @@ function fillWho(): void {
   }
 }
 
+// bias adivinados en este navegador, para el sello de la portada
+function readWins(): number {
+  try {
+    return Math.max(0, Number(localStorage.getItem(WINS_KEY)) || 0);
+  } catch {
+    return 0;
+  }
+}
+function addWin(): number {
+  const n = readWins() + 1;
+  try {
+    localStorage.setItem(WINS_KEY, String(n));
+  } catch { /* sin almacenamiento: el sello no cuenta, el juego sigue */ }
+  showWins();
+  return n;
+}
+function showWins(): void {
+  const n = readWins();
+  $('#stamp').hidden = n === 0;
+  $('#stamp-n').textContent = String(n);
+  $('#stamp-label').textContent = n === 1 ? 'bias adivinado' : 'bias adivinados';
+}
+
 function saveMiss(who: string): boolean {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(MISSES_KEY) ?? '[]');
@@ -507,6 +593,11 @@ const isAnswerKey = (v: string | undefined): v is AnswerKey => ANSWER_KEYS.inclu
 
 function bindEvents(): void {
   $('#btn-start').addEventListener('click', startGame);
+  // la portada se queda quieta mientras alguien mira o recorre las photocards
+  const binder = $('.binder-wrap');
+  for (const [ev, paused] of [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]] as const) {
+    binder.addEventListener(ev, () => { rotatePaused = paused; });
+  }
   for (const b of document.querySelectorAll<HTMLButtonElement>('#p-juego [data-a]')) {
     const key = b.dataset.a;
     if (isAnswerKey(key)) b.addEventListener('click', () => onAnswer(key, b));

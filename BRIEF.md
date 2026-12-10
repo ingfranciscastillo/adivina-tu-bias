@@ -23,7 +23,7 @@ Las fotos de los idols se muestran **en halftone** (puntos de impresión), como 
 5. **Tipo, color, imagen:**
    - Hubot Sans (ancho 75–125, peso 700–900) para títulos, preguntas y botones.
    - Mona Sans 400–600 para textos.
-   - Gaegu para las notas a mano (incluye hangul).
+   - Patrick Hand para las notas a mano: tiene acentos y ñ. Gaegu se descartó porque no los tiene.
    - Colores:
 
      | Nombre | Hex | Uso |

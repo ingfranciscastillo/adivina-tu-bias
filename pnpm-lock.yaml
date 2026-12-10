@@ -172,8 +172,8 @@ importers:
       '@fontsource-variable/mona-sans':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/gaegu':
-        specifier: ^5.3.1
+      '@fontsource/patrick-hand':
+        specifier: 5.3.1
         version: 5.3.1
       gsap:
         specifier: ^3.15.1
@@ -203,8 +203,8 @@ packages:
   '@fontsource-variable/mona-sans@5.3.1':
     resolution: {integrity: sha512-pPgji4uOmY32JI9zfn8C0mo/l6M0BohPoUkBzE7ZjrkEogAOYzNEBTCBNOnz7Jk2I+qtypDtuYIID+AQ34H87Q==}
 
-  '@fontsource/gaegu@5.3.1':
-    resolution: {integrity: sha512-oPWH6D6t2kZ4P/TqpmiPpgA12Kxk4CBQa4R/meF5bc4tcBS4RSdmHwR/1FGb66KOwyjxvvwJTH+Darlx8sBhlg==}
+  '@fontsource/patrick-hand@5.3.1':
+    resolution: {integrity: sha512-09gcMbAZtSC6L2zNQbG8gzk/F/899zlTAHTaKZk0J3YepQf0q1XLgWlWztijKfXyg/wTOG2psBgsMd+aPMAkAw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -807,7 +807,7 @@ snapshots:
 
   '@fontsource-variable/mona-sans@5.3.1': {}
 
-  '@fontsource/gaegu@5.3.1': {}
+  '@fontsource/patrick-hand@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

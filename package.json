@@ -23,7 +23,7 @@
   "dependencies": {
     "@fontsource-variable/hubot-sans": "^5.3.1",
     "@fontsource-variable/mona-sans": "^5.3.1",
-    "@fontsource/gaegu": "^5.3.1",
+    "@fontsource/patrick-hand": "5.3.1",
     "gsap": "^3.15.1"
   },
   "packageManager": "pnpm@12.18.0"
