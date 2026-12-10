@@ -7,6 +7,7 @@ import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
+import { biasPicker, type Picker } from './picker.ts';
 import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
@@ -49,6 +50,8 @@ let data: Dataset;
 let idols: Idol[] = [];
 let kpopping: KpoppingFile | null = null;
 let byId = new Map<string, Idol>();
+let questionsById = new Map<string, Question>();
+let picker: Picker | null = null;
 let game: Game | null = null;
 let slots: string[] = [];
 const cards = new Map<string, CardRef>();
@@ -92,9 +95,11 @@ async function boot(): Promise<void> {
   kpopping = kp;
   idols = prepare(data, positions, traits, units, kp);
   byId = new Map(idols.map((i) => [i.id, i]));
-  game = new Game(idols, buildQuestions(idols, data.groups));
+  const questions = buildQuestions(idols, data.groups);
+  questionsById = new Map(questions.map((q) => [q.id, q]));
+  game = new Game(idols, questions);
   fillCredits();
-  fillWho();
+  picker = biasPicker($<HTMLInputElement>('#who'), $('#who-list'), idols, (file) => `${import.meta.env.BASE_URL}${file}`);
   slots = firstSlots();
   buildBinder();
   bindEvents();
@@ -310,7 +315,7 @@ function startGame(): void {
 function step(): void {
   const g = needGame();
   const st = g.status();
-  if (!st.top) return giveUp();
+  if (!st.top || g.outOfGuesses()) return giveUp();
   if (g.shouldGuess()) return guess(st.top);
   const q = g.nextQuestion();
   if (!q) return guess(st.top);
@@ -439,11 +444,83 @@ function closeReveal(then?: () => void): void {
   gsap.to(ui.reveal, { opacity: 0, duration: t(0.25), onComplete: () => { ui.reveal.hidden = true; then?.(); } });
 }
 
-function giveUp(): void {
+// "Me rindo" al quedarse sin candidatos, o "¿Quién es?" cuando la persona quiere decírselo
+function giveUp(mode: 'rindo' | 'decir' = 'rindo'): void {
   busy = false;
   setScreen('fallo');
+  $('#fallo-title').textContent = mode === 'rindo' ? 'Me rindo' : '¿Quién es?';
+  $('#fallo-hand').textContent = mode === 'rindo'
+    ? 'Tu bias me ganó. ¿Quién era?'
+    : 'Dime quién es y te muestro qué me despistó.';
+  $('#btn-keep').hidden = mode === 'rindo';
   $('#who-status').textContent = '';
+  $('#who-result').hidden = true;
+  picker?.clear();
   gsap.from('#p-fallo > *', { y: 24, opacity: 0, duration: t(0.4), stagger: t(0.08), clearProps: 'transform,opacity' });
+  if (mode === 'decir') $('#who').focus({ preventScroll: true });
+}
+
+function tellWho(): void {
+  closeReveal(() => giveUp('decir'));
+}
+
+// desde "¿Quién es?": descarta la carta que mostró y sigue preguntando
+function keepTrying(): void {
+  if (!guessed) return;
+  const id = guessed.id;
+  guessed = null;
+  setScreen('juego');
+  needGame().reject(id);
+  syncBinder();
+  syncUndo();
+  busy = false;
+  refill();
+  step();
+}
+
+const SAID: Record<AnswerKey, string> = { si: 'Sí', prob: 'Probablemente', nose: 'No sé', probno: 'Probablemente no', no: 'No' };
+const asBool = (a: AnswerKey): boolean | null => (a === 'si' || a === 'prob' ? true : a === 'no' || a === 'probno' ? false : null);
+
+// muestra quién era y las respuestas que no coinciden con los datos del juego
+function showWho(idol: Idol): void {
+  const shown = guessed;
+  guessed = null;
+  $('#btn-keep').hidden = true;
+  void renderPortrait($<HTMLCanvasElement>('#who-canvas'), idol, { cell: 8 });
+  $('#who-name').textContent = `Era ${idol.stage}`;
+  const misses = needGame().log.flatMap(({ q, a }) => {
+    const question = questionsById.get(q);
+    const said = asBool(a);
+    const real = question?.test(idol) ?? null;
+    return question && said !== null && real !== null && said !== real ? [{ question, a, real }] : [];
+  });
+  const why = $('#who-why');
+  const list = $('#who-misses');
+  const report = $('#who-report');
+  list.replaceChildren();
+  report.hidden = true;
+  if (shown?.id === idol.id) {
+    why.textContent = '¡Es la carta que te mostré! Si apretaste «No es» sin querer, juega otra vez.';
+  } else if (misses.length) {
+    why.textContent = misses.length === 1 ? 'Esta respuesta me despistó:' : 'Estas respuestas me despistaron:';
+    for (const m of misses.slice(0, 4)) {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = m.question.text;
+      li.append(b, `Dijiste «${SAID[m.a]}»; en mis datos es «${m.real ? 'sí' : 'no'}».`);
+      list.append(li);
+    }
+    // por si el dato del juego es el equivocado
+    const body = [`Idol: ${idol.stage}${idol.groupInfo ? ` (${idol.groupInfo.name})` : ''}`, '',
+      ...misses.map((m) => `- ${m.question.text} Respondí «${SAID[m.a]}»; el juego dice «${m.real ? 'sí' : 'no'}».`)].join('\n');
+    const url = `https://github.com/ingfranciscastillo/adivina-tu-bias/issues/new?${new URLSearchParams({ title: `Dato a revisar: ${idol.stage}`, body })}`;
+    report.replaceChildren('¿El dato equivocado es el mío? ', link(url, 'Avísame en GitHub'), '.');
+    report.hidden = false;
+  } else {
+    why.textContent = 'Tus respuestas coinciden con mis datos. Me faltó hacer la pregunta justa.';
+  }
+  $('#who-result').hidden = false;
+  gsap.from('#who-result', { y: 16, opacity: 0, duration: t(0.35), clearProps: 'transform,opacity' });
 }
 
 function confetti(): void {
@@ -540,17 +617,6 @@ function fillCredits(): void {
   }
 }
 
-// con cientos de idols, un campo con sugerencias en vez de una lista larguísima
-const whoByLabel = new Map<string, string>();
-function fillWho(): void {
-  const list = $('#who-list');
-  for (const i of [...idols].sort((a, b) => a.stage.localeCompare(b.stage))) {
-    const label = i.groupInfo ? `${i.stage} (${i.groupInfo.name})` : i.stage;
-    whoByLabel.set(label, i.id);
-    list.append(new Option(label));
-  }
-}
-
 // bias adivinados en este navegador, para el sello de la portada
 function readWins(): number {
   try {
@@ -643,11 +709,21 @@ function bindEvents(): void {
   $<HTMLFormElement>('#form-who').addEventListener('submit', (e) => {
     e.preventDefault();
     const typed = $<HTMLInputElement>('#who').value.trim();
-    if (!typed) return;
-    // si no está en la lista, guardamos lo que escribió para sumarlo después
-    const who = whoByLabel.get(typed) ?? `otro: ${typed}`;
-    $('#who-status').textContent = saveMiss(who)
-      ? 'Anotado en este navegador. Me sirve para mejorar las preguntas.'
-      : 'No pude guardarlo en este navegador.';
+    const idol = picker?.selected() ?? null;
+    const status = $('#who-status');
+    if (!idol) {
+      $('#who-result').hidden = true;
+      status.textContent = typed
+        ? `No encuentro a «${typed}». Elígelo de la lista mientras escribes; si no sale, todavía no está en el juego.`
+        : 'Escribe su nombre o su grupo y elígelo de la lista.';
+      if (typed) saveMiss(`otro: ${typed}`);
+      return;
+    }
+    status.textContent = '';
+    saveMiss(idol.id);
+    showWho(idol);
   });
+  $('#who').addEventListener('bias-picked', () => { $('#who-status').textContent = ''; });
+  $('#btn-tell').addEventListener('click', tellWho);
+  $('#btn-keep').addEventListener('click', keepTrying);
 }

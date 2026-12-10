@@ -15,6 +15,9 @@ export const ANSWERS: Record<AnswerKey, readonly [number, number]> = {
 const ALIVE_RATIO = 0.1; // por debajo de 10 % del mejor peso, la photocard se tacha
 const GUESS_SHARE = 0.8;
 const MAX_TURNS = 25;
+// cartas equivocadas antes de rendirse y preguntar quién era; sin tope, pasadas las 25 preguntas
+// mostraría una carta tras otra sin fin
+const MAX_GUESSES = 4;
 
 export interface LogEntry {
   q: string;
@@ -216,6 +219,10 @@ export class Game {
     this.w[this.index.get(id)!] = 0;
     this.rejected.add(id);
     this.normalize();
+  }
+
+  outOfGuesses(): boolean {
+    return this.rejected.size >= MAX_GUESSES;
   }
 
   shouldGuess(): boolean {

@@ -65,16 +65,28 @@
     </div>
 
     <div class="panel" id="p-fallo" hidden>
-      <div class="strip"><h2 class="strip-title">Me rindo</h2></div>
-      <p class="hand">Tu bias me ganó. ¿Quién era?</p>
-      <form class="qcard" id="form-who">
+      <div class="strip"><h2 class="strip-title" id="fallo-title">Me rindo</h2></div>
+      <p class="hand" id="fallo-hand">Tu bias me ganó. ¿Quién era?</p>
+      <form class="qcard" id="form-who" novalidate>
         <label for="who">Tu bias</label>
-        <input id="who" list="who-list" required autocomplete="off" placeholder="Escribe su nombre o su grupo">
-        <datalist id="who-list"></datalist>
-        <div class="answers">
-          <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg">Contárselo al juego</button>
+        <div class="picker">
+          <input id="who" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="who-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Escribe su nombre o su grupo">
+          <ul id="who-list" role="listbox" aria-label="Sugerencias" hidden></ul>
+        </div>
+        <div class="answers" id="who-actions">
+          <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg">Es este</button>
+          <button class="sticker" type="button" id="btn-keep" style="--c: #FFE14D; --r: 1.5deg" hidden>Mejor sigue preguntando</button>
         </div>
         <p class="note" id="who-status" role="status"></p>
+        <div class="who-result" id="who-result" hidden>
+          <canvas id="who-canvas" width="300" height="463" aria-hidden="true"></canvas>
+          <div class="who-text">
+            <h3 id="who-name"></h3>
+            <p id="who-why"></p>
+            <ul id="who-misses"></ul>
+            <p class="note" id="who-report" hidden></p>
+          </div>
+        </div>
       </form>
       <button class="sticker" id="btn-again-fallo" type="button" style="--c: #7CE0B8; --r: 2deg">Jugar otra vez</button>
     </div>
@@ -104,9 +116,12 @@
       <h2 id="reveal-name"></h2>
       <p class="reveal-sub" id="reveal-sub"></p>
       <p class="credit reveal-positions" id="reveal-positions"></p>
-      <div class="answers" id="reveal-ask">
-        <button class="sticker" type="button" id="btn-yes" style="--c: #7CE0B8; --r: -3deg">¡Sí, es mi bias!</button>
-        <button class="sticker" type="button" id="btn-no" style="--c: #FFB4C8; --r: 2deg">No es</button>
+      <div class="reveal-ask" id="reveal-ask">
+        <div class="answers">
+          <button class="sticker" type="button" id="btn-yes" style="--c: #7CE0B8; --r: -3deg">¡Sí, es mi bias!</button>
+          <button class="sticker" type="button" id="btn-no" style="--c: #FFB4C8; --r: 2deg">No es</button>
+        </div>
+        <button class="linkish" type="button" id="btn-tell">¿No es? Te digo quién es</button>
       </div>
       <div class="answers" id="reveal-done" hidden>
         <button class="sticker" type="button" id="btn-again" style="--c: #FFE14D; --r: -2deg">Jugar otra vez</button>

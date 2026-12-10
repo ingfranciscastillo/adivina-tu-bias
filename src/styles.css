@@ -107,6 +107,32 @@ button, select, input { font: inherit; }
 
 /* stickers */
 .answers { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.reveal-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.linkish { min-height: 44px; padding: 8px 2px; border: 0; background: none; color: #fff; font: 600 16px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkish:hover { text-decoration-thickness: 2px; }
+
+/* buscador de bias */
+.picker { position: relative; }
+#form-who { z-index: 2; }
+.picker input { margin-bottom: 18px; }
+.picker [role="listbox"] { position: absolute; z-index: 20; top: calc(100% - 12px); left: 0; right: 0; max-height: min(340px, 50vh); margin: 0; padding: 6px; overflow-y: auto; list-style: none; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 8px 0 -2px rgba(0, 0, 0, .2); }
+.picker [role="option"] { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.picker [role="option"]:hover, .picker [aria-selected="true"] { background: var(--sleeve); }
+.picker [role="option"] b { display: block; font-family: var(--f-display); font-stretch: 105%; font-weight: 800; font-size: 17px; }
+.picker [role="option"] small { display: block; font-size: 13px; color: #555; }
+.pick-thumb { flex: none; width: 32px; height: 44px; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--ink); }
+.pick-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
+.pick-empty { padding: 10px; font-size: 14px; color: #555; }
+
+/* quién era, después de rendirse o de decírselo */
+.who-result { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; margin-top: 18px; padding-top: 18px; border-top: 2px dashed var(--sleeve-edge); }
+.who-result canvas { flex: none; width: 130px; height: auto; border: 5px solid #fff; border-radius: 10px; box-shadow: 0 0 0 1.5px var(--ink), 0 8px 0 -3px rgba(0, 0, 0, .25); transform: rotate(-3deg); }
+.who-text { flex: 1 1 220px; }
+.who-text h3 { margin: 0 0 6px; font-family: var(--f-display); font-stretch: 115%; font-weight: 900; font-size: 30px; line-height: 1; }
+.who-text p { margin: 0 0 8px; }
+.who-text ul { margin: 0; padding-left: 18px; }
+.who-text li { margin-bottom: 8px; }
+.who-text li b { display: block; }
 .sticker { min-height: 48px; padding: 10px 20px; border: 4px solid #fff; border-radius: 999px; background: var(--c, #fff); color: var(--ink); font-family: var(--f-display); font-stretch: 110%; font-weight: 800; font-size: 17px; line-height: 1.1; cursor: pointer; box-shadow: 0 0 0 1.5px var(--ink), 0 4px 0 1.5px var(--ink); transform: rotate(var(--r, 0deg)); transition: transform .15s, box-shadow .15s; }
 .sticker:hover { transform: rotate(0deg) scale(1.06); }
 .sticker:active { transform: translateY(3px) rotate(0deg); box-shadow: 0 0 0 1.5px var(--ink), 0 1px 0 1.5px var(--ink); }
