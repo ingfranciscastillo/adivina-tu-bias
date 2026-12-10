@@ -1,0 +1,79 @@
+# Adivina tu bias — brief
+
+## Qué es
+
+Un juego web de preguntas: la persona piensa en su idol favorito (su *bias*), responde preguntas de sí/no y el juego descarta candidatos hasta adivinarlo. Es un juego de fans hecho por fans, en español.
+
+## Para quién
+
+Fans de K-pop hispanohablantes, de 14 a 30 años, sobre todo desde el celular, en ratos libres. Conocen el vocabulario fan (bias, maknae, photocard, binder, toploader, posiciones) y no necesitan que se lo expliquen.
+
+## Dirección visual: binder de photocards (mixed media)
+
+El juego se ve como el binder de photocards de una fan sobre su escritorio: fundas de plástico, washi tape, stickers, papel rasgado y notas escritas a mano. Cada respuesta **tacha photocards** con marcador rojo; el bolsillo vacío con "?" es el lugar de tu bias. La eliminación de candidatos, que es la mecánica del juego, es también la animación principal.
+
+Las fotos de los idols se muestran **en halftone** (puntos de impresión), como fotocopias pegadas en el binder. Mientras no haya foto con licencia libre, se usa una silueta generada con el mismo halftone.
+
+### Seis decisiones
+
+1. **Usuario y tarea:** fan en el celular (vista principal 390 px; también escritorio 1280 px) que quiere ver si el juego adivina a su bias en menos de 20 preguntas.
+2. **Protagonista y acción:** en el juego, la tarjeta de la pregunta y sus 5 stickers de respuesta; el binder es el protagonista visual. En el inicio, el botón "Empezar". Deshacer y reiniciar quedan como acciones secundarias de texto.
+3. **Base y desvío:** se respeta la estructura conocida del género (pregunta grande, respuestas fijas, contador). El desvío: en vez de un personaje que "piensa", se ve el binder tachándose, porque así funciona la eliminación y porque es un objeto que la audiencia reconoce.
+4. **Dirección:** el escritorio de una fan coleccionista, con colores vivos, un poco desordenado y hecho a mano.
+5. **Tipo, color, imagen:**
+   - Hubot Sans (ancho 75–125, peso 700–900) para títulos, preguntas y botones.
+   - Mona Sans 400–600 para textos.
+   - Gaegu para las notas a mano (incluye hangul).
+   - Colores:
+
+     | Nombre | Hex | Uso |
+     |---|---|---|
+     | Escritorio cereza | `#D7263D` | Fondo |
+     | Página | `#FFFFFF` | Binder y tarjetas |
+     | Tinta | `#1A1A1A` | Texto y puntos del halftone |
+     | Cinta amarilla | `#FFE14D` | Título y washi tape |
+     | Marcador | `#E0122F` | Las X que tachan |
+     | Stickers | `#7CE0B8` menta, `#FFB4C8` rosa, `#C9B8FF` lila | Respuestas |
+
+     Cada photocard se tiñe con el **color representativo** del idol.
+   - Imagen: fotos CC BY / CC BY-SA de Wikimedia Commons pasadas a halftone en el navegador (canvas); si no hay foto, silueta en halftone.
+6. **Movimiento y estados:**
+   - Al entrar, las photocards caen en sus fundas una tras otra.
+   - Al responder, las que no encajan reciben una X con un pequeño rebote y, si hay más candidatos, la página del binder se renueva.
+   - Al adivinar, la photocard sale del binder, se agranda y gira para revelarse.
+   - Estados: inicio, pregunta, adivinanza, acierto, fallo ("¿quién era?"), sin datos o error de carga.
+   - Con "reducir movimiento" activado, todo aparece sin animación.
+
+## Datos
+
+Una ficha por idol en `public/data/idols.json`:
+
+| Campo | Fuente |
+|---|---|
+| Nombre artístico, nombre real, grupo, fecha de nacimiento, nacionalidad | Wikidata (CC0) o perfiles públicos, escritos por nosotros |
+| Maknae, persona mayor, nacida antes de X | Calculado a partir de las fechas |
+| Posiciones, líder, center, visual, subunidad, solo | Llenado a mano consultando kprofiles y fuentes oficiales; los créditos enlazan a kprofiles |
+| Color representativo | Perfiles públicos |
+| Foto | Wikimedia Commons, solo CC0 / CC BY / CC BY-SA, con autor y licencia guardados para los créditos |
+
+- Un dato que no sabemos se guarda como `null`: el juego no lo usa para descartar a nadie.
+- No se copian textos ni imágenes de dbkpop ni de kprofiles.
+
+**Versión 1:** TWICE (9 integrantes) como datos semilla para probar el motor. Después se suman 3 o 4 grupos.
+
+## Cómo adivina
+
+- Cada idol empieza con el mismo peso.
+- Las respuestas son: Sí, Probablemente, No sé, Probablemente no, No.
+- Cada respuesta multiplica el peso de cada idol según lo probable que sea esa respuesta si fuera su bias. Así, un error de la persona no elimina al idol correcto para siempre.
+- La siguiente pregunta es la que divide el peso restante lo más cerca posible de 50/50.
+- El juego arriesga cuando un idol concentra más del 80 % del peso, o al llegar a 20 preguntas.
+- Si falla, ese idol sale de la lista y el juego sigue.
+
+## Fuera de la versión 1
+
+Cuentas de usuario, ranking, aprendizaje compartido entre jugadores y fotos reales (el código ya las admite; falta reunirlas con su licencia).
+
+## Stack
+
+Vite con TypeScript (modo estricto) sin framework, GSAP para las animaciones y canvas para el halftone. Es un sitio estático, sin backend.

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "notes": "Datos semilla. Un valor null significa 'no lo sabemos' y el juego no lo usa para descartar. Posiciones consultadas en kprofiles.com/twice-members-profile (posiciones de TWICE publicadas en el libro oficial de KCON 2018). Alturas: perfil oficial.",
+  "groups": [
+    { "id": "twice", "name": "TWICE", "gender": "f", "debut": "2015-10-20", "company": "JYP Entertainment", "source": "https://kprofiles.com/twice-members-profile/" }
+  ],
+  "idols": [
+    { "id": "jihyo", "stage": "Jihyo", "hangul": "지효", "birthName": "Park Ji-hyo", "group": "twice", "birth": "1997-02-01", "nationality": ["KR"], "birthCountry": "KR", "positions": ["leader", "main vocalist"], "heightCm": 162, "color": "#F7B27A", "subunit": null, "solo": true, "photo": null },
+    { "id": "nayeon", "stage": "Nayeon", "hangul": "나연", "birthName": "Im Na-yeon", "group": "twice", "birth": "1995-09-22", "nationality": ["KR"], "birthCountry": "KR", "positions": ["lead vocalist", "lead dancer", "center", "face of the group"], "heightCm": 163, "color": "#8FD3F5", "subunit": null, "solo": true, "photo": null },
+    { "id": "jeongyeon", "stage": "Jeongyeon", "hangul": "정연", "birthName": "Yoo Jeong-yeon", "group": "twice", "birth": "1996-11-01", "nationality": ["KR"], "birthCountry": "KR", "positions": ["lead vocalist"], "heightCm": 169, "color": "#B5DB6E", "subunit": null, "solo": null, "photo": null },
+    { "id": "momo", "stage": "Momo", "hangul": "모모", "birthName": "Hirai Momo", "group": "twice", "birth": "1996-11-09", "nationality": ["JP"], "birthCountry": "JP", "positions": ["main dancer", "sub vocalist", "sub rapper"], "heightCm": 167, "color": "#FF9FC2", "subunit": "MISAMO", "solo": null, "photo": null },
+    { "id": "sana", "stage": "Sana", "hangul": "사나", "birthName": "Minatozaki Sana", "group": "twice", "birth": "1996-12-29", "nationality": ["JP"], "birthCountry": "JP", "positions": ["sub vocalist"], "heightCm": 168, "color": "#C3A3EC", "subunit": "MISAMO", "solo": null, "photo": null },
+    { "id": "mina", "stage": "Mina", "hangul": "미나", "birthName": "Myoui Mina", "group": "twice", "birth": "1997-03-24", "nationality": ["JP"], "birthCountry": "US", "positions": ["main dancer", "sub vocalist"], "heightCm": 163, "color": "#9DE6CC", "subunit": "MISAMO", "solo": null, "photo": null },
+    { "id": "dahyun", "stage": "Dahyun", "hangul": "다현", "birthName": "Kim Da-hyun", "group": "twice", "birth": "1998-05-28", "nationality": ["KR"], "birthCountry": "KR", "positions": ["lead rapper", "sub vocalist"], "heightCm": 165, "color": "#F2F2EE", "subunit": null, "solo": null, "photo": null },
+    { "id": "chaeyoung", "stage": "Chaeyoung", "hangul": "채영", "birthName": "Son Chae-young", "group": "twice", "birth": "1999-04-23", "nationality": ["KR"], "birthCountry": "KR", "positions": ["main rapper", "sub vocalist"], "heightCm": 163, "color": "#FF8A8A", "subunit": null, "solo": null, "photo": null },
+    { "id": "tzuyu", "stage": "Tzuyu", "hangul": "쯔위", "birthName": "Chou Tzu-yu", "group": "twice", "birth": "1999-06-14", "nationality": ["TW"], "birthCountry": "TW", "positions": ["lead dancer", "sub vocalist", "visual", "maknae"], "heightCm": 170, "color": "#86AEF2", "subunit": null, "solo": true, "photo": null }
+  ]
+}

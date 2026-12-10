@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adivina tu bias</title>
+<meta name="description" content="Piensa en tu idol favorito, responde preguntas y el juego adivina a tu bias tachando photocards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wdth,wght@75..125,200..900&family=Mona+Sans:wdth,wght@75..125,200..900&family=Gaegu:wght@400;700&display=swap">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body class="is-inicio">
+<header class="top">
+  <a class="logo" href="./">Adivina tu bias</a>
+  <nav class="tools" aria-label="Partida">
+    <button class="link" id="btn-undo" type="button" hidden>Deshacer</button>
+    <button class="link" id="btn-restart" type="button" hidden>Reiniciar</button>
+    <button class="link" id="btn-credits" type="button">Créditos</button>
+  </nav>
+</header>
+
+<main class="stage">
+  <section class="binder-wrap" aria-label="Binder de photocards">
+    <span class="tape tape-a" aria-hidden="true"></span>
+    <div class="binder">
+      <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
+      <ol class="pockets" id="pockets"></ol>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="panel" id="p-inicio">
+      <div class="strip"><h1>¿Quién es tu bias?</h1></div>
+      <p class="hand">Piensa en tu idol favorito. Yo hago preguntas y tacho photocards hasta adivinarlo.</p>
+      <button class="sticker big" id="btn-start" type="button" style="--c: #7CE0B8; --r: -3deg">Empezar</button>
+      <p class="small" id="roster-note">Cargando photocards…</p>
+    </div>
+
+    <div class="panel" id="p-juego" hidden>
+      <div class="qcard" id="qcard">
+        <span class="tape tape-b" aria-hidden="true"></span>
+        <div class="qmeta">
+          <span class="hand red" id="q-num">Pregunta 1</span>
+        </div>
+        <h2 id="q-text" aria-live="polite"></h2>
+        <div class="answers" role="group" aria-label="Tu respuesta">
+          <button class="sticker" type="button" data-a="si" style="--c: #7CE0B8; --r: -3deg">Sí</button>
+          <button class="sticker" type="button" data-a="prob" style="--c: #C9F2DF; --r: 2deg">Probablemente</button>
+          <button class="sticker" type="button" data-a="nose" style="--c: #FFE14D; --r: -1deg">No sé</button>
+          <button class="sticker" type="button" data-a="probno" style="--c: #FFD6E1; --r: 2.5deg">Probablemente no</button>
+          <button class="sticker" type="button" data-a="no" style="--c: #FFB4C8; --r: -2deg">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-fallo" hidden>
+      <div class="strip"><h2 class="strip-title">Me rindo</h2></div>
+      <p class="hand">Tu bias me ganó. ¿Quién era?</p>
+      <form class="qcard" id="form-who">
+        <label for="who">Tu bias</label>
+        <select id="who" required></select>
+        <div class="answers">
+          <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg">Contárselo al juego</button>
+        </div>
+        <p class="note" id="who-status" role="status"></p>
+      </form>
+      <button class="sticker" id="btn-again-fallo" type="button" style="--c: #7CE0B8; --r: 2deg">Jugar otra vez</button>
+    </div>
+
+    <div class="panel" id="p-error" hidden>
+      <div class="strip"><h2 class="strip-title">No cargaron las photocards</h2></div>
+      <p class="hand">Revisa tu conexión y vuelve a intentarlo.</p>
+      <button class="sticker" type="button" onclick="location.reload()" style="--c: #FFE14D">Reintentar</button>
+    </div>
+  </section>
+</main>
+
+<div class="reveal" id="reveal" hidden>
+  <div class="reveal-inner">
+    <div class="reveal-card" id="reveal-card">
+      <div class="face back" aria-hidden="true"><span>?</span></div>
+      <div class="face front">
+        <canvas id="reveal-canvas" width="600" height="927" aria-hidden="true"></canvas>
+        <span class="tag" id="reveal-tag"></span>
+      </div>
+    </div>
+    <div class="reveal-text" id="reveal-text">
+      <p class="hand" id="reveal-kicker">Creo que tu bias es…</p>
+      <h2 id="reveal-name"></h2>
+      <p class="reveal-sub" id="reveal-sub"></p>
+      <div class="answers" id="reveal-ask">
+        <button class="sticker" type="button" id="btn-yes" style="--c: #7CE0B8; --r: -3deg">¡Sí, es mi bias!</button>
+        <button class="sticker" type="button" id="btn-no" style="--c: #FFB4C8; --r: 2deg">No es</button>
+      </div>
+      <div class="answers" id="reveal-done" hidden>
+        <button class="sticker" type="button" id="btn-again" style="--c: #FFE14D; --r: -2deg">Jugar otra vez</button>
+        <button class="sticker" type="button" id="btn-copy" style="--c: #C9B8FF; --r: 2deg">Copiar resultado</button>
+      </div>
+      <p class="note light" id="copy-status" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<dialog id="credits" aria-labelledby="credits-title">
+  <h2 id="credits-title">Créditos</h2>
+  <p>Juego de fans, sin relación con los artistas ni sus agencias.</p>
+  <ul id="credits-list"></ul>
+  <p>Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Gaegu (licencia OFL).</p>
+  <form method="dialog"><button class="sticker" type="submit" style="--c: #FFE14D">Cerrar</button></form>
+</dialog>
+
+<div class="fx" id="fx" aria-hidden="true"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
