@@ -78,7 +78,7 @@ async function shots(b: Browser, name: string, viewport: { width: number; height
 // video 9:16: la partida en un teléfono, con un subtítulo arriba como los de TikTok
 async function video(b: Browser) {
   const ctx = await b.newContext({
-    viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true,
+    viewport: { width: 390, height: 693 }, deviceScaleFactor: 1080 / 390, isMobile: true, hasTouch: true,
     reducedMotion: 'no-preference', recordVideo: { dir: `${OUT}tmp`, size: { width: 1080, height: 1920 } },
   });
   const page = await ctx.newPage();
@@ -89,9 +89,14 @@ async function video(b: Browser) {
     #promo-cap { position: fixed; z-index: 9999; left: 50%; bottom: 34px; width: max-content; max-width: 86vw; transform: translateX(-50%) rotate(-2deg);
       padding: 10px 18px 12px; background: #fff; color: var(--ink); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 5px 0 2px var(--ink);
       font: 900 26px/1.05 var(--f-display); font-stretch: 110%; text-align: center; pointer-events: none; transition: opacity .2s; }
+    #promo-cap.top { top: 64px; bottom: auto; }
     #promo-cap:empty { opacity: 0; }` });
   await page.evaluate(() => { const d = document.createElement('div'); d.id = 'promo-cap'; document.body.append(d); });
-  const cap = (t: string) => page.evaluate((s) => { document.getElementById('promo-cap')!.textContent = s; }, t);
+  const cap = (t: string, top = false) => page.evaluate(([s, up]) => {
+    const el = document.getElementById('promo-cap')!;
+    el.textContent = s as string;
+    el.classList.toggle('top', up as boolean);
+  }, [t, top] as const);
   // que carguen todas las fotos de la portada; el video empieza recién ahí
   await sleep(2500);
   const start = (Date.now() - t0) / 1000;
@@ -103,10 +108,12 @@ async function video(b: Browser) {
   await cap('');
   const turns = await playUntil(page, {
     delay: 420,
-    onTurn: async (n) => { if (n === 4) await cap('sin decirle el grupo'); if (n === 7) await cap(''); },
+    onTurn: async (n) => { if (n === 4) await cap('sin decirle el grupo', true); if (n === 7) await cap(''); },
   });
   await cap('');
   await page.click('#btn-yes');
+  // la foto y el nombre a la vista, aunque los botones queden abajo
+  await page.evaluate(() => document.getElementById('reveal')?.scrollTo({ top: 0 }));
   await sleep(700);
   await cap(`¡${turns} preguntas y me lo adivinó!`);
   await sleep(3400);

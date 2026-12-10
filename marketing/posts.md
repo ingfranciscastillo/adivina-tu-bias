@@ -1,6 +1,6 @@
 # Posts de lanzamiento
 
-Borradores para copiar y pegar. Cambia `[link]` por la dirección del juego cuando esté publicado.
+Borradores para copiar y pegar. El juego está en https://ingfranciscastillo.github.io/adivina-tu-bias/ (en los textos va como `[link]`; en TikTok e Instagram ponlo en el perfil).
 Las imágenes y el video salen de `pnpm promo` (quedan en `promo/`).
 
 Datos que se pueden decir tal cual: 1.756 idols de 432 grupos, gratis, en español, sin registrarse.
@@ -9,11 +9,11 @@ Datos que se pueden decir tal cual: 1.756 idols de 432 grupos, gratis, en españ
 
 ## TikTok / Reels / Shorts
 
-**Video:** `promo/video-partida-9x16.mp4` (unos 33 s, ya trae subtítulos; cada vez que corres `pnpm promo` la partida cambia, revisa que el número de preguntas del texto coincida con el video)
+**Video:** `promo/video-partida-9x16.mp4` (unos 40 s, ya trae subtítulos; cada vez que corres `pnpm promo` la partida cambia, revisa que el número de preguntas del texto coincida con el video)
 
 **Texto del post:**
 
-> pensé en karina y me la adivinó en 10 preguntas sin que le dijera el grupo 😭 hice este juego para ver si adivina a tu bias, está en español y es gratis. link en el perfil, cuéntenme si les ganó o no
+> pensé en karina y me la adivinó en 8 preguntas sin que le dijera el grupo 😭 hice este juego para ver si adivina a tu bias, está en español y es gratis. link en el perfil, cuéntenme si les ganó o no
 
 **Hashtags:** #kpop #bias #kpopespañol #aespa #juegokpop
 
@@ -70,4 +70,4 @@ Agregar encima:
 
 ## Vista previa del enlace
 
-`promo/og-1200x630.png` sirve como imagen de vista previa (Open Graph) cuando el juego tenga dirección propia.
+`public/og.png` (copia de `promo/og-1200x630.png`) es la imagen que aparece al compartir el link en WhatsApp, X o Discord.
