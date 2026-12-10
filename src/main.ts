@@ -3,7 +3,7 @@ import '@fontsource-variable/mona-sans/standard.css';
 // letra a mano con acentos (Gaegu no tiene á, é, ñ…)
 import '@fontsource/patrick-hand/latin-400.css';
 import { gsap } from 'gsap';
-import { Game } from './engine.ts';
+import { Game, questionTableInSlices } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
@@ -53,6 +53,7 @@ let byId = new Map<string, Idol>();
 let questionsById = new Map<string, Question>();
 let picker: Picker | null = null;
 let game: Game | null = null;
+let gameReady: Promise<void> = Promise.resolve();
 let slots: string[] = [];
 const cards = new Map<string, CardRef>();
 let busy = false;
@@ -97,13 +98,20 @@ async function boot(): Promise<void> {
   byId = new Map(idols.map((i) => [i.id, i]));
   const questions = buildQuestions(idols, data.groups);
   questionsById = new Map(questions.map((q) => [q.id, q]));
-  game = new Game(idols, questions);
   fillCredits();
   picker = biasPicker($<HTMLInputElement>('#who'), $('#who-list'), idols, (file) => `${import.meta.env.BASE_URL}${file}`);
   slots = firstSlots();
   buildBinder();
   bindEvents();
   intro();
+  // el motor se arma después de mostrar la portada y sin trabar la página
+  gameReady = questionTableInSlices(idols, questions, pause).then((table) => { game = new Game(idols, table); });
+}
+
+// cede el hilo principal para que la página siga respondiendo
+function pause(): Promise<void> {
+  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return s?.yield ? s.yield() : new Promise((r) => setTimeout(r, 0));
 }
 
 /* ---------- binder ---------- */
@@ -301,6 +309,8 @@ function intro(): void {
 }
 
 function startGame(): void {
+  // si alguien aprieta Empezar antes de que el motor termine de armarse, arranca apenas esté
+  if (!game) { void gameReady.then(startGame); return; }
   stopRotation();
   needGame().reset();
   guessed = null;

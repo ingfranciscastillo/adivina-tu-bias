@@ -42,6 +42,50 @@ export interface Status {
 // por debajo de este peso (sobre 1) un idol ya no cambia qué pregunta conviene; se salta para ir rápido
 const NEGLIGIBLE = 1e-7;
 
+// qué responde cada idol a cada pregunta; solo quedan las preguntas que separan a alguien de alguien
+export interface QuestionTable {
+  questions: Question[];
+  table: Int8Array[];
+}
+
+function column(q: Question, idols: Idol[]): Int8Array | null {
+  const col = new Int8Array(idols.length);
+  let yes = false;
+  let no = false;
+  for (let n = 0; n < idols.length; n++) {
+    const v = q.test(idols[n]);
+    col[n] = v === null ? -1 : v ? 1 : 0;
+    if (v === true) yes = true;
+    else if (v === false) no = true;
+  }
+  return yes && no ? col : null;
+}
+
+export function questionTable(idols: Idol[], questions: Question[]): QuestionTable {
+  const out: QuestionTable = { questions: [], table: [] };
+  for (const q of questions) {
+    const col = column(q, idols);
+    if (col) { out.questions.push(q); out.table.push(col); }
+  }
+  return out;
+}
+
+// lo mismo en tramos de ~10 ms, cediendo el hilo entre uno y otro: en un celular la tabla entera
+// toma más de medio segundo y la portada no respondería mientras tanto
+export async function questionTableInSlices(idols: Idol[], questions: Question[], pause: () => Promise<void>): Promise<QuestionTable> {
+  const out: QuestionTable = { questions: [], table: [] };
+  let start = performance.now();
+  for (const q of questions) {
+    const col = column(q, idols);
+    if (col) { out.questions.push(q); out.table.push(col); }
+    if (performance.now() - start > 10) {
+      await pause();
+      start = performance.now();
+    }
+  }
+  return out;
+}
+
 export class Game {
   readonly idols: Idol[];
   readonly questions: Question[];
@@ -58,24 +102,10 @@ export class Game {
   current: Question | null = null;
   turns = 0;
 
-  constructor(idols: Idol[], questions: Question[]) {
+  constructor(idols: Idol[], questions: Question[] | QuestionTable) {
     this.idols = idols;
     idols.forEach((i, n) => this.index.set(i.id, n));
-    // solo sirven las preguntas que separan a alguien de alguien
-    const kept: Question[] = [];
-    const table: Int8Array[] = [];
-    for (const q of questions) {
-      const col = new Int8Array(idols.length);
-      let yes = false;
-      let no = false;
-      for (let n = 0; n < idols.length; n++) {
-        const v = q.test(idols[n]);
-        col[n] = v === null ? -1 : v ? 1 : 0;
-        if (v === true) yes = true;
-        else if (v === false) no = true;
-      }
-      if (yes && no) { kept.push(q); table.push(col); }
-    }
+    const { questions: kept, table } = Array.isArray(questions) ? questionTable(idols, questions) : questions;
     this.questions = kept;
     this.table = table;
     kept.forEach((q, n) => this.qIndex.set(q.id, n));
