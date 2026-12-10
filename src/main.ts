@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
-import type { AnswerKey, Dataset, Idol, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
+import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
   const el = document.querySelector<T>(sel);
@@ -41,6 +41,7 @@ interface CardRef {
 
 let data: Dataset;
 let idols: Idol[] = [];
+let kpopping: KpoppingFile | null = null;
 let byId = new Map<string, Idol>();
 let game: Game | null = null;
 let slots: string[] = [];
@@ -74,10 +75,12 @@ async function boot(): Promise<void> {
   const optional = <T>(file: string) => fetch(`${import.meta.env.BASE_URL}data/${file}`)
     .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
     .catch(() => null);
-  const [positions, traits, units] = await Promise.all([
+  const [positions, traits, units, kp] = await Promise.all([
     optional<PositionsFile>('positions.json'), optional<TraitsFile>('traits.json'), optional<UnitsFile>('units.json'),
+    optional<KpoppingFile>('kpopping.json'),
   ]);
-  idols = prepare(data, positions, traits, units);
+  kpopping = kp;
+  idols = prepare(data, positions, traits, units, kp);
   byId = new Map(idols.map((i) => [i.id, i]));
   game = new Game(idols, buildQuestions(idols, data.groups));
   fillCredits();
@@ -422,13 +425,19 @@ function fillPhotoCredit(el: HTMLElement, idol: Idol): void {
     ', vía Wikimedia Commons. Recortada y en halftone.');
 }
 
-// posiciones bajo la carta revelada, cada una enlazada al artículo que la menciona
+// posiciones bajo la carta revelada, cada una enlazada al artículo que la menciona;
+// las de Kpopping comparten un solo enlace a su perfil
 function fillPositions(el: HTMLElement, idol: Idol): void {
   el.replaceChildren();
   if (!idol.positions) return;
+  const label = (role: string) => (role === 'leader' ? 'líder' : role);
   el.append(idol.positions.length > 1 ? 'Posiciones: ' : 'Posición: ');
+  if (idol.positions.every((p) => p.source === idol.positions![0].source && p.outlet === 'Kpopping')) {
+    el.append(idol.positions.map((p) => label(p.role)).join(', '), ' (', link(idol.positions[0].source!, 'perfil en Kpopping'), ').');
+    return;
+  }
   idol.positions.forEach((p, n) => {
-    el.append(n ? ', ' : '', link(p.source!, p.role === 'leader' ? 'líder' : p.role));
+    el.append(n ? ', ' : '', link(p.source!, label(p.role)));
     if (p.outlet) el.append(` (${p.outlet})`);
   });
   el.append('.');
@@ -438,7 +447,13 @@ function fillCredits(): void {
   const ul = $('#credits-list');
   if (idols.some((i) => i.positions)) {
     const li = document.createElement('li');
-    li.textContent = 'Posiciones según la prensa coreana. Cada una enlaza al artículo que la menciona, debajo de la carta cuando se revela.';
+    li.textContent = 'Posiciones según la prensa coreana o, si no hay artículo, según el perfil del idol en Kpopping. Cada una enlaza a su fuente, debajo de la carta cuando se revela.';
+    ul.append(li);
+  }
+  if (kpopping) {
+    const li = document.createElement('li');
+    li.append('Data provided by Kpopping: posiciones, altura, tipo de sangre, MBTI, ciudad natal y popularidad, del ',
+      link('https://kpopping.com/devs/downloads', `export público ${kpopping.release}`), ' de ', link('https://kpopping.com', 'kpopping.com'), '.');
     ul.append(li);
   }
   if (idols.some((i) => i.photo)) {

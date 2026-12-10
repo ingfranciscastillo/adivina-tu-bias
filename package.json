@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc && tsc -p scripts",
     "photos": "node scripts/photos.ts",
-    "sync": "node scripts/sync.ts && node scripts/traits.ts && node scripts/units.ts",
+    "sync": "node scripts/sync.ts && node scripts/traits.ts && node scripts/units.ts && node --disable-warning=ExperimentalWarning scripts/kpopping.ts",
+    "kpopping": "node --disable-warning=ExperimentalWarning scripts/kpopping.ts",
     "units": "node scripts/units.ts",
     "traits": "node scripts/traits.ts"
   },

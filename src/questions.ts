@@ -1,7 +1,9 @@
 // Prepara los datos (campos calculados) y arma las preguntas posibles.
 // Cada pregunta devuelve true, false o null (dato desconocido: no descarta a nadie).
 
-import type { Answerable, Dataset, Group, Idol, PositionsFile, Question, TraitsFile, UnitsFile } from './types.ts';
+import type {
+  Answerable, Dataset, Group, Idol, KpoppingFile, PositionClaim, PositionsFile, Question, TraitsFile, UnitsFile,
+} from './types.ts';
 
 const regionName = new Intl.DisplayNames(['es'], { type: 'region' });
 const country = (code: string) => {
@@ -9,34 +11,68 @@ const country = (code: string) => {
 };
 
 // Qué tan probable es que alguien piense en este idol antes de responder nada: los más conocidos primero.
-// Usa los artículos de Wikipedia sobre el grupo y sobre el idol (en todos los idiomas).
-const prior = (groupLinks = 0, idolLinks = 0) => (5 + groupLinks) * Math.sqrt(5 + idolLinks);
+// Sin Kpopping, se estima con los artículos de Wikipedia sobre el grupo y sobre el idol (en todos los idiomas).
+const wikiPrior = (groupLinks = 0, idolLinks = 0) => (5 + groupLinks) * Math.sqrt(5 + idolLinks);
+// Con Kpopping, cuántos fans lo eligieron de bias; suavizado para que los menos conocidos no queden en cero
+const biasPrior = (bias: number) => (1 + bias) ** 0.6;
+// tocar un instrumento en la banda también responde "¿toca algún instrumento?"
+const PLAYS = /guitar|drum|bass|keyboard|piano/;
 
 export function prepare(
   data: Dataset, positions: PositionsFile | null, traits: TraitsFile | null = null, units: UnitsFile | null = null,
+  kpopping: KpoppingFile | null = null,
 ): Idol[] {
   const groups = new Map(data.groups.map((g) => [g.id, g]));
-  const sourced = (qid: string | null) => {
-    const roles = (qid && positions?.idols[qid]?.roles.filter((r) => r.source)) || [];
-    return roles.length ? roles : null;
+  const key = (i: { wikidata: string | null; id: string }) => i.wikidata ?? i.id;
+  const kp = (i: { wikidata: string | null; id: string }) => kpopping?.idols[key(i)];
+  // las de prensa mandan; si no hay, las del perfil de Kpopping, enlazadas a ese perfil
+  const sourced = (i: { wikidata: string | null; id: string }): PositionClaim[] | null => {
+    const roles = (i.wikidata && positions?.idols[i.wikidata]?.roles.filter((r) => r.source)) || [];
+    if (roles.length) return roles;
+    const p = kp(i);
+    return p?.roles ? p.roles.map((role) => ({ role, source: p.url, outlet: 'Kpopping' })) : null;
   };
+  // Kpopping cuenta fans de los idols que tiene; a los demás se les estima en la misma escala desde Wikipedia
+  const dupes = new Set(kpopping?.duplicates ?? []);
+  const records = data.idols.filter((i) => !dupes.has(key(i)));
+  const linked = records.filter((i) => kp(i));
+  const wiki = (i: typeof records[number]) => wikiPrior((i.group && groups.get(i.group)?.links) || 0, i.links);
+  const scale = linked.length
+    ? linked.reduce((s, i) => s + biasPrior(kp(i)!.bias), 0) / linked.reduce((s, i) => s + wiki(i), 0)
+    : 1;
   const unitsOf = (q: string | null, groupQ: string | null | undefined) => {
     if (q && units?.idols[q]) return units.idols[q];
     // su grupo tiene subunidades registradas y no aparece en ninguna
     return groupQ && units?.groups[groupQ]?.length ? [] : null;
   };
-  const idols: Idol[] = data.idols.map((i) => ({
-    ...i,
-    groupInfo: (i.group && groups.get(i.group)) || null,
-    positions: sourced(i.wikidata),
-    traits: (i.wikidata && traits?.idols[i.wikidata]) || {},
-    units: unitsOf(i.wikidata, i.group && groups.get(i.group)?.wikidata),
-    groupSize: null,
-    foreign: null,
-    prior: prior((i.group && groups.get(i.group)?.links) || 0, i.links),
-    maknae: null,
-    oldest: null,
-  }));
+  const idols: Idol[] = records.map((i) => {
+    const p = kp(i);
+    const t = (i.wikidata && traits?.idols[i.wikidata]) || {};
+    const group = (i.group && groups.get(i.group)) || null;
+    return {
+      ...i,
+      birth: i.birth ?? p?.birth ?? null,
+      heightCm: i.heightCm ?? p?.heightCm ?? null,
+      groupInfo: group,
+      gender: p?.gender ?? group?.gender ?? null,
+      mbti: p?.mbti ?? null,
+      positions: sourced(i),
+      // Wikidata primero (cada dato tiene referencia); Kpopping llena lo que falta
+      traits: {
+        ...t,
+        blood: t.blood ?? p?.blood,
+        region: t.region ?? p?.region,
+        schools: t.schools ?? p?.schools,
+        instrument: p?.roles?.some((r) => PLAYS.test(r)) ? true : t.instrument,
+      },
+      units: unitsOf(i.wikidata, group?.wikidata),
+      groupSize: null,
+      foreign: null,
+      prior: p ? biasPrior(p.bias) : wiki(i) * scale,
+      maknae: null,
+      oldest: null,
+    };
+  });
 
   const byGroup = new Map<string, Idol[]>();
   for (const i of idols) {
@@ -105,7 +141,7 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   // Sin preguntas por nombre de grupo ni de agencias chicas: "¿Está en STAYC?" es hacer trampa.
   // Solo rasgos que un fan conoce de su bias sin nombrarlo.
   add('active', '¿Su grupo sigue activo?', (i) => (i.groupInfo ? !i.groupInfo.disbanded : null));
-  add('girl', '¿Es una chica?', (i) => (i.groupInfo?.gender ? i.groupInfo.gender === 'f' : null));
+  add('girl', '¿Es una chica?', (i) => (i.gender ? i.gender === 'f' : null));
 
   // agencias: solo las que tienen varios grupos; una agencia de un solo grupo delata al grupo
   const perCompany = new Map<string, number>();
@@ -161,7 +197,7 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('born-abroad', '¿Nació en un país distinto al de su nacionalidad?', (i) =>
     i.birthCountry && i.nationality ? !i.nationality.includes(i.birthCountry) : null);
 
-  add('leader', '¿Es líder de su grupo?', pos(/leader/));
+  add('leader', '¿Es líder de su grupo?', pos(/^leader/));
   add('main-vocal', '¿Es main vocalist?', pos(/main vocal/));
   add('vocal', '¿Es main o lead vocalist?', pos(/(main|lead) vocal/));
   add('rapper', '¿Rapea en su grupo?', pos(/rapper/));
@@ -172,7 +208,10 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('visual', '¿Es visual del grupo?', pos(/visual/));
   add('maknae', '¿Es maknae, la persona más joven del grupo?', (i) => i.maknae);
   add('oldest', '¿Es la persona mayor del grupo?', (i) => i.oldest);
-  add('tall', 'Según su perfil oficial, ¿mide 166 cm o más?', (i) => (i.heightCm ? i.heightCm >= 166 : null));
+  // alturas: varios cortes en una familia, el motor elige el que mejor separe a los que quedan
+  for (const cm of [160, 165, 170, 175, 180]) {
+    add(`tall-${cm}`, `¿Mide ${cm} cm o más?`, (i) => (i.heightCm ? i.heightCm >= cm : null), 'height');
+  }
   // Wikidata casi nunca registra las subunidades de grupos nuevos (tripleS tiene muchas): que no figure
   // solo cuenta como "no" si alguien lo confirmó a mano o el idol está bien documentado
   add('subunit', '¿Forma parte de una subunidad o de otro grupo además del suyo?', (i) => {
@@ -224,6 +263,16 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('hanlim', '¿Estudió en Hanlim, la escuela de artes?', (i) =>
     i.traits.schools ? i.traits.schools.some((s) => /Hanlim/i.test(s)) : null, 'school');
   add('university', '¿Fue a la universidad?', (i) => i.traits.university ?? null);
+  // el MBTI es tema de conversación entre fans: cada letra por separado
+  const MBTI: [number, string, string][] = [
+    [0, 'E', '¿Su MBTI es extrovertido, con E?'],
+    [1, 'N', '¿Su MBTI es intuitivo, con N?'],
+    [2, 'F', '¿Su MBTI es de sentimiento, con F?'],
+    [3, 'J', '¿Su MBTI es de juicio, con J?'],
+  ];
+  for (const [k, letter, text] of MBTI) {
+    add(`mbti-${letter}`, text, (i) => (i.mbti ? i.mbti[k] === letter : null), 'mbti');
+  }
   for (const b of ['A', 'B', 'O', 'AB'] as const) {
     add(`blood-${b}`, `¿Su tipo de sangre es ${b}?`, (i) => (i.traits.blood ? i.traits.blood === b : null), 'blood');
   }

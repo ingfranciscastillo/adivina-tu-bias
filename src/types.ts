@@ -119,6 +119,33 @@ export interface UnitsFile {
   idols: Record<string, string[]>;
 }
 
+// perfil de fan desde el export público de Kpopping (scripts/kpopping.ts), por QID
+export interface KpoppingIdol {
+  // perfil en kpopping.com: crédito y lugar para corregir el dato
+  url: string;
+  // posiciones en su grupo, en inglés y en minúsculas: 'main vocalist', 'leader'…
+  roles?: string[];
+  birth?: string;
+  gender?: 'f' | 'm';
+  heightCm?: number;
+  blood?: 'A' | 'B' | 'O' | 'AB';
+  mbti?: string;
+  // región de Corea del Sur deducida de su ciudad natal, con los mismos nombres que Traits.region
+  region?: string;
+  schools?: string[];
+  // cuántos usuarios de Kpopping lo tienen de bias
+  bias: number;
+}
+
+export interface KpoppingFile {
+  source: string;
+  release: string;
+  generated: string;
+  idols: Record<string, KpoppingIdol>;
+  // QIDs repetidos en Wikidata (la misma persona dos veces): el juego los saca
+  duplicates: string[];
+}
+
 export interface PositionsFile {
   version: number;
   notes?: string;
@@ -127,7 +154,12 @@ export interface PositionsFile {
 
 export interface Idol extends IdolRecord {
   groupInfo: Group | null;
-  // solo las posiciones con fuente; null si no hay ninguna (no descarta a nadie)
+  // del idol (Kpopping) o, si no se sabe, de su grupo; los grupos mixtos no dicen nada
+  gender: 'f' | 'm' | null;
+  // tipo MBTI de cuatro letras, p. ej. 'ENFP'
+  mbti: string | null;
+  // posiciones con fuente de prensa (positions.json) o, si no hay, las de su perfil en Kpopping;
+  // null si no hay ninguna (no descarta a nadie)
   positions: PositionClaim[] | null;
   traits: Traits;
   // subunidades según MusicBrainz; [] si su grupo está ahí y no figura en ninguna; null si no se sabe
