@@ -9,11 +9,11 @@ Datos que se pueden decir tal cual: 1.756 idols de 432 grupos, gratis, en españ
 
 ## TikTok / Reels / Shorts
 
-**Video:** `promo/video-partida-9x16.mp4` (unos 40 s, ya trae subtítulos; cada vez que corres `pnpm promo` la partida cambia, revisa que el número de preguntas del texto coincida con el video)
+**Video:** `promo/video-partida-9x16.mp4` (unos 30 s, 1080 × 1920, ya trae subtítulos; cada vez que corres `pnpm promo` la partida cambia, revisa que el número de preguntas del texto coincida con el video)
 
 **Texto del post:**
 
-> pensé en karina y me la adivinó en 8 preguntas sin que le dijera el grupo 😭 hice este juego para ver si adivina a tu bias, está en español y es gratis. link en el perfil, cuéntenme si les ganó o no
+> pensé en karina y me la adivinó en 10 preguntas sin que le dijera el grupo 😭 hice este juego para ver si adivina a tu bias, está en español y es gratis. link en el perfil, cuéntenme si les ganó o no
 
 **Hashtags:** #kpop #bias #kpopespañol #aespa #juegokpop
 

@@ -4,7 +4,8 @@
 //   pnpm promo [id-del-idol]      (por defecto karina)
 // Deja todo en promo/.
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { chromium, type Browser, type Page } from 'playwright';
 import { buildQuestions, prepare } from '../src/questions.ts';
@@ -75,14 +76,24 @@ async function shots(b: Browser, name: string, viewport: { width: number; height
   await ctx.close();
 }
 
-// video 9:16: la partida en un teléfono, con un subtítulo arriba como los de TikTok
+// video 9:16: la partida en un teléfono, con subtítulos como los de TikTok.
+// No usa recordVideo de Playwright: graba a la resolución CSS (390 px) y rellena el resto de gris.
+// El screencast de Chromium da cuadros a la resolución real de la pantalla (1080 × 1920).
 async function video(b: Browser) {
   const ctx = await b.newContext({
     viewport: { width: 390, height: 693 }, deviceScaleFactor: 1080 / 390, isMobile: true, hasTouch: true,
-    reducedMotion: 'no-preference', recordVideo: { dir: `${OUT}tmp`, size: { width: 1080, height: 1920 } },
+    reducedMotion: 'no-preference',
   });
   const page = await ctx.newPage();
-  const t0 = Date.now();
+  await mkdir(`${OUT}tmp`, { recursive: true });
+  const frames: { file: string; t: number }[] = [];
+  const cdp = await ctx.newCDPSession(page);
+  cdp.on('Page.screencastFrame', (f) => {
+    const file = `f${String(frames.length).padStart(5, '0')}.jpg`;
+    writeFileSync(`${OUT}tmp/${file}`, Buffer.from(f.data, 'base64'));
+    frames.push({ file, t: f.metadata.timestamp ?? Date.now() / 1000 });
+    void cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  });
   await page.goto(URL_BASE);
   await page.waitForLoadState('networkidle');
   await page.addStyleTag({ content: `
@@ -99,8 +110,8 @@ async function video(b: Browser) {
   }, [t, top] as const);
   // que carguen todas las fotos de la portada; el video empieza recién ahí
   await sleep(2500);
-  const start = (Date.now() - t0) / 1000;
   await cap('¿Puede adivinar a tu bias?');
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1080, maxHeight: 1920 });
   await sleep(2600);
   await cap(`Pensé en ${target!.stage}…`);
   await page.click('#btn-start');
@@ -119,11 +130,18 @@ async function video(b: Browser) {
   await sleep(3400);
   await cap('¿Y a tu bias? Pruébalo');
   await sleep(2600);
-  const raw = await page.video()!.path();
+  // la pantalla quieta del final no manda cuadros: el último dura hasta que se cortó la grabación
+  const stopped = Date.now() / 1000;
+  await cdp.send('Page.stopScreencast');
   await ctx.close();
-  // H.264 para que suba a TikTok, Reels y Shorts sin quejas
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-ss', String(Math.max(0, start - 0.2)), '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
-    '-pix_fmt', 'yuv420p', '-r', '30', '-movflags', '+faststart', `${OUT}video-partida-9x16.mp4`]);
+  // Chromium manda un cuadro solo cuando algo cambia: cada uno dura hasta que llega el siguiente
+  const end = Math.max(frames[frames.length - 1].t + 0.5, stopped);
+  const list = frames.map((f, k) => `file '${f.file}'\nduration ${((frames[k + 1]?.t ?? end) - f.t).toFixed(4)}`);
+  await writeFile(`${OUT}tmp/frames.txt`, `${list.join('\n')}\nfile '${frames[frames.length - 1].file}'\n`);
+  // H.264 a 30 cuadros por segundo para que suba a TikTok, Reels y Shorts sin quejas
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${OUT}tmp/frames.txt`,
+    '-vf', 'scale=1080:1920:flags=lanczos,fps=30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
+    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${OUT}video-partida-9x16.mp4`]);
   return turns;
 }
 
