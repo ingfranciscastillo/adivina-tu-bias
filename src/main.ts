@@ -102,7 +102,7 @@ function makePocket(idol: Idol): HTMLLIElement {
   tag.textContent = idol.stage;
   card.append(tag);
   li.append(card);
-  void renderPortrait(cv, idol, { cell: 7 });
+  void renderPortrait(cv, idol, { cell: 5.5 });
   cards.set(idol.id, { li, card });
   return li;
 }
@@ -275,7 +275,7 @@ function undo(): void {
 function guess(idol: Idol): void {
   busy = true;
   guessed = idol;
-  void renderPortrait($<HTMLCanvasElement>('#reveal-canvas'), idol, { cell: 13 });
+  void renderPortrait($<HTMLCanvasElement>('#reveal-canvas'), idol, { cell: 11 });
   $('#reveal-tag').textContent = idol.stage;
   $('#reveal-kicker').textContent = 'Creo que tu bias es…';
   $('#reveal-name').textContent = idol.stage;
@@ -388,31 +388,37 @@ function fillRoster(): void {
   $('#roster-note').textContent = `Por ahora juego con ${idols.length} idols de ${list}. Pronto llegan más grupos.`;
 }
 
+function link(href: string, text: string): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = text;
+  a.rel = 'noopener';
+  a.target = '_blank';
+  return a;
+}
+
 function fillCredits(): void {
   const ul = $('#credits-list');
   for (const g of data.groups) {
     if (!g.source) continue;
     const li = document.createElement('li');
-    li.append(`Posiciones de ${g.name}: consultadas en `);
-    const a = document.createElement('a');
-    a.href = g.source;
-    a.textContent = 'kprofiles';
-    a.rel = 'noopener';
-    a.target = '_blank';
-    li.append(a, '.');
+    li.append(`Posiciones de ${g.name}: consultadas en `, link(g.source, 'kprofiles'), '.');
     ul.append(li);
   }
-  const photos = idols.filter((i) => i.photo?.credit);
-  if (!photos.length) {
+  const photos = idols.filter((i) => i.photo);
+  if (photos.length < idols.length) {
     const li = document.createElement('li');
-    li.textContent = 'Retratos: siluetas generadas en halftone. Las fotos con licencia libre llegarán pronto.';
+    li.textContent = 'Los idols sin foto libre aparecen como siluetas generadas.';
     ul.append(li);
   }
   for (const i of photos) {
-    const credit = i.photo?.credit;
-    if (!credit) continue;
+    const c = i.photo?.credit;
+    if (!c) continue;
+    // título, autor, fuente y licencia, como piden las licencias Creative Commons
     const li = document.createElement('li');
-    li.textContent = `${i.stage}: foto de ${credit.author}, ${credit.license}, vía Wikimedia Commons.`;
+    li.append(`${i.stage}: `, link(c.url, 'foto'), ` de ${c.author}, `,
+      c.licenseUrl ? link(c.licenseUrl, c.license) : c.license,
+      ', vía Wikimedia Commons. Recortada y convertida a halftone.');
     ul.append(li);
   }
 }

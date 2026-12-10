@@ -5,13 +5,33 @@ export type CountryCode = string;
 export interface PhotoCredit {
   author: string;
   license: string;
-  url?: string;
+  licenseUrl: string | null;
+  // página del archivo en Wikimedia Commons
+  url: string;
 }
 
+// Lo escribe scripts/photos.ts; no se edita a mano.
 export interface Photo {
   file: string;
-  focusY?: number;
-  credit?: PhotoCredit;
+  // título del archivo en Commons, p. ej. "File:Nayeon in November 2025.png"
+  source: string;
+  // photoPick con el que se recortó; si cambia, el script vuelve a recortar
+  pick?: string;
+  credit: PhotoCredit;
+}
+
+export type PhotoCrop = 'attention' | 'entropy' | 'north' | 'center';
+
+// Ajustes manuales para scripts/photos.ts
+export interface PhotoPick {
+  // usar este archivo de Commons en vez del que indica Wikidata
+  file?: string;
+  // cómo recortar al formato de photocard; por defecto 'attention' (la zona con más detalle)
+  crop?: PhotoCrop;
+  // acercar: 2 = la mitad del encuadre máximo
+  zoom?: number;
+  // dónde está la cara, en fracción del ancho y alto de la foto original: [0.5, 0.3]
+  focus?: [number, number];
 }
 
 export interface Group {
@@ -20,11 +40,13 @@ export interface Group {
   gender: 'f' | 'm' | null;
   debut: string | null;
   company: string | null;
+  wikidata: string | null;
   source?: string;
 }
 
 export interface IdolRecord {
   id: string;
+  wikidata: string | null;
   stage: string;
   hangul?: string;
   birthName?: string;
@@ -38,6 +60,7 @@ export interface IdolRecord {
   subunit: string | null;
   solo: boolean | null;
   photo: Photo | null;
+  photoPick?: PhotoPick;
 }
 
 export interface Dataset {

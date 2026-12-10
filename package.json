@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p scripts",
+    "photos": "node scripts/photos.ts"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },

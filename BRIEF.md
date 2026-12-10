@@ -61,6 +61,18 @@ Una ficha por idol en `public/data/idols.json`:
 
 **Versión 1:** TWICE (9 integrantes) como datos semilla para probar el motor. Después se suman 3 o 4 grupos.
 
+### Fotos por lotes
+
+`pnpm photos` trae todas las fotos de una vez, sin buscarlas a mano:
+
+1. Encuentra el ID de Wikidata de cada idol (miembros del grupo con su misma fecha de nacimiento). El grupo necesita su `wikidata`.
+2. Pide la imagen principal de todos los idols en una sola consulta a Wikidata.
+3. Pide a Wikimedia Commons licencia, autor y miniatura, de 50 en 50, y descarta lo que no sea libre.
+4. Recorta al formato de photocard, pasa a gris y guarda `public/photos/<id>.webp` (20–40 kB). Los originales quedan en `.cache` para volver a recortar sin descargar.
+5. Escribe `photo` con el crédito en `idols.json` y arma `.cache/photos/photos-sheet.png` para revisar todos los recortes de un vistazo.
+
+Solo descarga lo nuevo o lo que cambió. Si una cara queda chica o cortada, se corrige con `photoPick` en el JSON: `{ "zoom": 2.2, "focus": [0.5, 0.3] }`, o `{ "file": "File:…" }` para usar otra foto de Commons.
+
 ## Cómo adivina
 
 - Cada idol empieza con el mismo peso.
@@ -72,7 +84,7 @@ Una ficha por idol en `public/data/idols.json`:
 
 ## Fuera de la versión 1
 
-Cuentas de usuario, ranking, aprendizaje compartido entre jugadores y fotos reales (el código ya las admite; falta reunirlas con su licencia).
+Cuentas de usuario, ranking y aprendizaje compartido entre jugadores.
 
 ## Stack
 

@@ -30,12 +30,12 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawCover(c: Ctx, img: HTMLImageElement, W: number, H: number, focusY: number): void {
+function drawCover(c: Ctx, img: HTMLImageElement, W: number, H: number): void {
   const s = Math.max(W / img.width, H / img.height);
   const w = img.width * s;
   const h = img.height * s;
-  c.filter = 'grayscale(1) contrast(1.3) brightness(1.06)';
-  c.drawImage(img, (W - w) / 2, (H - h) * focusY, w, h);
+  c.filter = 'grayscale(1)';
+  c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
   c.filter = 'none';
 }
 
@@ -109,9 +109,12 @@ interface HalftoneOptions {
   paper: string;
   ink: string;
   angle?: number;
+  // fotos: estira los tonos entre los percentiles 3 y 97 y aclara los medios tonos,
+  // para que un fondo de escenario oscuro no se convierta en tinta sólida
+  photo?: boolean;
 }
 
-export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell, paper, ink, angle = 0.38 }: HalftoneOptions): void {
+export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell, paper, ink, angle = 0.38, photo = false }: HalftoneOptions): void {
   const W = dst.width;
   const H = dst.height;
   const ctx = context(dst);
@@ -123,11 +126,24 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
   const sc = context(sm, { willReadFrequently: true });
   sc.drawImage(src, 0, 0, sw, sh);
   const px = sc.getImageData(0, 0, sw, sh).data;
+  const L = new Float32Array(sw * sh);
+  for (let i = 0; i < L.length; i++) {
+    L[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+  }
+  let lo = 0;
+  let hi = 1;
+  if (photo) {
+    const sorted = Float32Array.from(L).sort();
+    lo = sorted[Math.floor(sorted.length * 0.03)];
+    hi = Math.max(lo + 0.1, sorted[Math.floor(sorted.length * 0.97)]);
+  }
+  const gamma = photo ? 0.6 : 1;
+  const maxDot = photo ? 0.56 : 0.62;
   const lum = (x: number, y: number): number => {
     const ix = Math.min(sw - 1, Math.max(0, Math.floor((x / W) * sw)));
     const iy = Math.min(sh - 1, Math.max(0, Math.floor((y / H) * sh)));
-    const k = (iy * sw + ix) * 4;
-    return (0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2]) / 255;
+    const v = Math.min(1, Math.max(0, (L[iy * sw + ix] - lo) / (hi - lo)));
+    return v ** gamma;
   };
 
   ctx.fillStyle = paper;
@@ -144,7 +160,7 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
       if (x < -cell || y < -cell || x > W + cell || y > H + cell) continue;
       const dark = 1 - lum(x, y);
       if (dark < 0.05) continue;
-      const r = Math.sqrt(dark) * cell * 0.62;
+      const r = Math.sqrt(dark) * cell * maxDot;
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
     }
@@ -162,15 +178,15 @@ export async function renderPortrait(canvas: HTMLCanvasElement, idol: Idol, { ce
   let fromPhoto = false;
   if (idol.photo?.file) {
     try {
-      const img = await loadImage(idol.photo.file);
+      const img = await loadImage(`${import.meta.env.BASE_URL}${idol.photo.file}`);
       s.fillStyle = '#fff';
       s.fillRect(0, 0, W, H);
-      drawCover(s, img, W, H, idol.photo.focusY ?? 0.2);
+      drawCover(s, img, W, H);
       fromPhoto = true;
     } catch {
       fromPhoto = false;
     }
   }
   if (!fromPhoto) drawSilhouette(s, W, H, hash(idol.id));
-  halftone(canvas, src, { cell: cell ?? Math.max(5, Math.round(W / 30)), paper: idol.color ?? '#FFFFFF', ink: '#1A1A1A' });
+  halftone(canvas, src, { cell: cell ?? Math.max(5, Math.round(W / 30)), paper: idol.color ?? '#FFFFFF', ink: '#1A1A1A', photo: fromPhoto });
 }
