@@ -109,8 +109,9 @@ interface HalftoneOptions {
   paper: string;
   ink: string;
   angle?: number;
-  // fotos: estira los tonos entre los percentiles 3 y 97 y aclara los medios tonos,
-  // para que un fondo de escenario oscuro no se convierta en tinta sólida
+  // fotos: la foto se imprime entera sobre el color (multiplicar, como un duotono) y los puntos
+  // solo refuerzan las sombras. Los tonos se estiran entre los percentiles 3 y 97 para que un
+  // fondo de escenario oscuro no se vuelva tinta sólida.
   photo?: boolean;
 }
 
@@ -137,8 +138,8 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
     lo = sorted[Math.floor(sorted.length * 0.03)];
     hi = Math.max(lo + 0.1, sorted[Math.floor(sorted.length * 0.97)]);
   }
-  const gamma = photo ? 0.6 : 1;
-  const maxDot = photo ? 0.56 : 0.62;
+  const gamma = photo ? 0.8 : 1;
+  const maxDot = photo ? 0.5 : 0.62;
   const lum = (x: number, y: number): number => {
     const ix = Math.min(sw - 1, Math.max(0, Math.floor((x / W) * sw)));
     const iy = Math.min(sh - 1, Math.max(0, Math.floor((y / H) * sh)));
@@ -148,7 +149,29 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
 
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, W, H);
+
+  if (photo) {
+    // la foto a resolución completa, con los mismos tonos estirados, multiplicada sobre el color
+    const full = context(src, { willReadFrequently: true }).getImageData(0, 0, W, H);
+    const d = full.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      const v = Math.min(1, Math.max(0, (l - lo) / (hi - lo))) ** 0.85;
+      // nunca más oscuro que un gris medio-oscuro: el negro lo ponen los puntos
+      const g = Math.round((0.28 + 0.72 * v) * 255);
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    const layer = document.createElement('canvas');
+    layer.width = W;
+    layer.height = H;
+    context(layer).putImageData(full, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(layer, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   ctx.fillStyle = ink;
+  ctx.globalAlpha = photo ? 0.9 : 1;
   ctx.beginPath();
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -158,7 +181,9 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
       const x = W / 2 + (i * cos - j * sin) * cell;
       const y = H / 2 + (i * sin + j * cos) * cell;
       if (x < -cell || y < -cell || x > W + cell || y > H + cell) continue;
-      const dark = 1 - lum(x, y);
+      let dark = 1 - lum(x, y);
+      // con foto, los puntos solo aparecen en las sombras
+      if (photo) dark = (dark - 0.35) / 0.65;
       if (dark < 0.05) continue;
       const r = Math.sqrt(dark) * cell * maxDot;
       ctx.moveTo(x + r, y);
@@ -166,6 +191,7 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
     }
   }
   ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 export async function renderPortrait(canvas: HTMLCanvasElement, idol: Idol, { cell }: { cell?: number } = {}): Promise<void> {
