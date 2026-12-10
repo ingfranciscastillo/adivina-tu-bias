@@ -148,6 +148,25 @@ export class Game {
     return near[Math.floor(Math.random() * near.length)].q;
   }
 
+  // proporción de "sí" entre los idols que tienen el dato
+  private baseRates = new Map<string, number>();
+  private baseRate(q: Question): number {
+    let p = this.baseRates.get(q.id);
+    if (p === undefined) {
+      let yes = 0;
+      let known = 0;
+      for (const idol of this.idols) {
+        const v = q.test(idol);
+        if (v === null) continue;
+        known++;
+        if (v) yes++;
+      }
+      p = known ? yes / known : 0.5;
+      this.baseRates.set(q.id, p);
+    }
+    return p;
+  }
+
   ask(q: Question): void {
     this.current = q;
   }
@@ -158,10 +177,13 @@ export class Game {
     const [ifTrue, ifFalse] = ANSWERS[key];
     this.snapshot();
     if (key !== 'nose') {
+      // dato desconocido: la respuesta vale lo que valdría para un idol cualquiera con el dato conocido.
+      // Si no, quien no tiene el dato le ganaría a quien tiene un "sí" confirmado.
+      const p = this.baseRate(q);
+      const ifUnknown = p * ifTrue + (1 - p) * ifFalse;
       for (const idol of this.idols) {
         const v = q.test(idol);
-        if (v === null) continue;
-        this.w.set(idol.id, this.weight(idol.id) * (v ? ifTrue : ifFalse));
+        this.w.set(idol.id, this.weight(idol.id) * (v === null ? ifUnknown : v ? ifTrue : ifFalse));
       }
       this.normalize();
     }
