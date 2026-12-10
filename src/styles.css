@@ -7,9 +7,9 @@
   --red-text: #C0102A;
   --sleeve: #E9F1FA;
   --sleeve-edge: #CBD9EA;
-  --f-display: 'Hubot Sans', system-ui, sans-serif;
-  --f-text: 'Mona Sans', system-ui, sans-serif;
-  --f-hand: 'Gaegu', 'Mona Sans', cursive;
+  --f-display: 'Hubot Sans Variable', system-ui, sans-serif;
+  --f-text: 'Mona Sans Variable', system-ui, sans-serif;
+  --f-hand: 'Gaegu', 'Mona Sans Variable', cursive;
   color-scheme: light;
 }
 

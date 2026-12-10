@@ -76,4 +76,4 @@ Cuentas de usuario, ranking, aprendizaje compartido entre jugadores y fotos real
 
 ## Stack
 
-Vite con TypeScript (modo estricto) sin framework, GSAP para las animaciones y canvas para el halftone. Es un sitio estático, sin backend.
+Vite 8 con TypeScript 7 (modo estricto) sin framework, GSAP para las animaciones y canvas para el halftone. Fuentes empaquetadas con Fontsource. Gestor de paquetes: pnpm. Es un sitio estático, sin backend.

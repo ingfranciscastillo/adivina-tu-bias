@@ -1,3 +1,7 @@
+import '@fontsource-variable/hubot-sans/standard.css';
+import '@fontsource-variable/mona-sans/standard.css';
+import '@fontsource/gaegu/latin-400.css';
+import '@fontsource/gaegu/latin-700.css';
 import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
