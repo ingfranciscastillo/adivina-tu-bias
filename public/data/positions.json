@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "notes": "Posiciones por idol, con el ID de Wikidata como clave. Cada posición cita un artículo de prensa que la menciona. El juego solo usa las que tienen source; las de source null son borradores sin confirmar. scripts/photos.ts no toca este archivo.",
+  "idols": {
+    "Q22774055": { "who": "Jihyo (TWICE)", "roles": [
+      { "role": "leader", "source": "https://www.marieclairekorea.com/tag/%ED%8A%B8%EC%99%80%EC%9D%B4%EC%8A%A4/", "outlet": "Marie Claire Korea" },
+      { "role": "main vocalist", "source": "https://m.entertain.naver.com/article/312/0000631562", "outlet": "Naver Entertainment" }
+    ] },
+    "Q22804243": { "who": "Nayeon (TWICE)", "roles": [
+      { "role": "lead vocalist", "source": "https://www.joongang.co.kr/article/25085657", "outlet": "JoongAng Ilbo" },
+      { "role": "center", "source": null }
+    ] },
+    "Q25374501": { "who": "Jeongyeon (TWICE)", "roles": [
+      { "role": "lead vocalist", "source": "https://www.topstarnews.net/news/articleView.html?idxno=16056771", "outlet": "Topstar News" }
+    ] },
+    "Q23779926": { "who": "Momo (TWICE)", "roles": [
+      { "role": "main dancer", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" },
+      { "role": "sub vocalist", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" },
+      { "role": "sub rapper", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" }
+    ] },
+    "Q23012025": { "who": "Sana (TWICE)", "roles": [
+      { "role": "sub vocalist", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" }
+    ] },
+    "Q20688186": { "who": "Mina (TWICE)", "roles": [
+      { "role": "main dancer", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" },
+      { "role": "sub vocalist", "source": "https://sports.khan.co.kr/article/202209081525013", "outlet": "Sports Kyunghyang" }
+    ] },
+    "Q22773838": { "who": "Dahyun (TWICE)", "roles": [
+      { "role": "lead rapper", "source": "https://kstar.kbs.co.kr/person_view.html?idx=224665", "outlet": "KBS Kstar" }
+    ] },
+    "Q24043625": { "who": "Chaeyoung (TWICE)", "roles": [
+      { "role": "main rapper", "source": "https://www.ize.co.kr/news/articleView.html?idxno=69766", "outlet": "IZE" },
+      { "role": "sub vocalist", "source": "https://www.topstarnews.net/news/articleView.html?idxno=637487", "outlet": "Topstar News" }
+    ] },
+    "Q20688219": { "who": "Tzuyu (TWICE)", "roles": [
+      { "role": "lead dancer", "source": "https://www.news1.kr/entertain/music/6227431", "outlet": "News1" },
+      { "role": "visual", "source": "https://www.news1.kr/entertain/music/6227431", "outlet": "News1" }
+    ] },
+
+    "Q101161002": { "who": "Karina (aespa)", "roles": [
+      { "role": "leader", "source": "https://www.hantoday.net/news/articleView.html?idxno=47831", "outlet": "Han Today" },
+      { "role": "main dancer", "source": "https://www.hantoday.net/news/articleView.html?idxno=47831", "outlet": "Han Today" },
+      { "role": "sub vocalist", "source": "https://www.job-post.co.kr/news/articleView.html?idxno=174863", "outlet": "Job Post" },
+      { "role": "sub rapper", "source": "https://www.job-post.co.kr/news/articleView.html?idxno=174863", "outlet": "Job Post" }
+    ] },
+    "Q101161168": { "who": "Giselle (aespa)", "roles": [
+      { "role": "main rapper", "source": "https://www.mhns.co.kr/news/articleView.html?idxno=420331", "outlet": "MHN Sports" }
+    ] },
+    "Q101161289": { "who": "Winter (aespa)", "roles": [
+      { "role": "main vocalist", "source": "https://www.topstarnews.net/news/articleView.html?idxno=15525535", "outlet": "Topstar News" }
+    ] },
+    "Q101161499": { "who": "Ningning (aespa)", "roles": [
+      { "role": "main vocalist", "source": "https://enews.imbc.com/M/Detail/376412", "outlet": "iMBC" }
+    ] },
+
+    "Q59670293": { "who": "Bang Chan (Stray Kids)", "roles": [
+      { "role": "leader", "source": "https://www.mk.co.kr/news/culture/12167730", "outlet": "Maeil Business" }
+    ] },
+    "Q59260597": { "who": "Lee Know (Stray Kids)", "roles": [
+      { "role": "main dancer", "source": "https://www.getnews.co.kr/news/articleView.html?idxno=57034", "outlet": "GetNews" }
+    ] },
+    "Q61100669": { "who": "Changbin (Stray Kids)", "roles": [
+      { "role": "main rapper", "source": "https://www.marieclairekorea.com/tag/%EC%B0%BD%EB%B9%88/", "outlet": "Marie Claire Korea" }
+    ] },
+    "Q57601775": { "who": "Hyunjin (Stray Kids)", "roles": [
+      { "role": "main dancer", "source": "https://www.topstarnews.net/news/articleView.html?idxno=16281765", "outlet": "Topstar News" },
+      { "role": "sub rapper", "source": null }
+    ] },
+    "Q60994278": { "who": "Han (Stray Kids)", "roles": [
+      { "role": "main rapper", "source": null },
+      { "role": "lead vocalist", "source": null }
+    ] },
+    "Q61100678": { "who": "Felix (Stray Kids)", "roles": [
+      { "role": "rapper", "source": "https://www.topstarnews.net/news/articleView.html?idxno=16288169", "outlet": "Topstar News" },
+      { "role": "dancer", "source": "https://www.topstarnews.net/news/articleView.html?idxno=16288169", "outlet": "Topstar News" }
+    ] },
+    "Q60467634": { "who": "Seungmin (Stray Kids)", "roles": [
+      { "role": "main vocalist", "source": "https://m.news.nate.com/view/20240229n06739", "outlet": "Ilgan Sports" }
+    ] },
+    "Q59831589": { "who": "I.N (Stray Kids)", "roles": [
+      { "role": "vocalist", "source": "https://www.topstarnews.net/news/articleView.html?idxno=16279783", "outlet": "Topstar News" }
+    ] }
+  }
+}

@@ -52,14 +52,32 @@ Una ficha por idol en `public/data/idols.json`:
 |---|---|
 | Nombre artístico, nombre real, grupo, fecha de nacimiento, nacionalidad | Wikidata (CC0) o perfiles públicos, escritos por nosotros |
 | Maknae, persona mayor, nacida antes de X | Calculado a partir de las fechas |
-| Posiciones, líder, center, visual, subunidad, solo | Llenado a mano consultando kprofiles y fuentes oficiales; los créditos enlazan a kprofiles |
+| Posiciones, líder, center, visual | `positions.json`: cada posición cita un artículo de prensa coreana que la menciona. Las que no tienen fuente quedan como borrador y el juego no las usa |
+| Subunidad, solo | Llenado a mano |
 | Color representativo | Perfiles públicos |
 | Foto | Wikimedia Commons, solo CC0 / CC BY / CC BY-SA, con autor y licencia guardados para los créditos |
 
 - Un dato que no sabemos se guarda como `null`: el juego no lo usa para descartar a nadie.
 - No se copian textos ni imágenes de dbkpop ni de kprofiles.
 
-**Versión 1:** TWICE (9 integrantes) como datos semilla para probar el motor. Después se suman 3 o 4 grupos.
+**Versión 1:** TWICE, aespa y Stray Kids (21 idols) como datos semilla para probar el motor.
+
+### Posiciones con fuente
+
+Ninguna API libre trae posiciones, así que `public/data/positions.json` se arma a mano, con el ID de Wikidata del idol como clave:
+
+```json
+"Q60467634": { "who": "Seungmin (Stray Kids)", "roles": [
+  { "role": "main vocalist", "source": "https://…", "outlet": "Ilgan Sports" }
+] }
+```
+
+- Solo cuentan las posiciones con `source`. Un idol sin ninguna queda como "no sabemos".
+- Fuentes válidas: prensa (Naver, Yonhap, medios de espectáculos), anuncios de debut y perfiles oficiales. Namu wiki, blogs, fandom y kprofiles no.
+- La carta revelada muestra las posiciones, cada una enlazada a su artículo.
+- `pnpm photos` nunca toca este archivo.
+
+Cuando el juego no sabe un dato, la respuesta pesa como para un idol cualquiera con el dato conocido (la proporción de "sí" en el resto). Si el dato desconocido no pesara nada, un idol sin posiciones le ganaría a uno con un "sí" confirmado.
 
 ### Fotos por lotes
 

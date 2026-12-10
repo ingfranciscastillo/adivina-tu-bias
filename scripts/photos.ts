@@ -248,9 +248,9 @@ async function contactSheet(idols: IdolRecord[]): Promise<string | null> {
 }
 
 /* 5. JSON con un idol por línea, como lo escribimos a mano */
-const GROUP_KEYS = ['id', 'wikidata', 'name', 'gender', 'debut', 'company', 'source'];
+const GROUP_KEYS = ['id', 'wikidata', 'name', 'gender', 'debut', 'company'];
 const IDOL_KEYS = ['id', 'wikidata', 'stage', 'hangul', 'birthName', 'group', 'birth', 'nationality', 'birthCountry',
-  'positions', 'heightCm', 'color', 'subunit', 'solo', 'photoPick', 'photo'];
+  'heightCm', 'color', 'subunit', 'solo', 'photoPick', 'photo'];
 
 function inline(v: unknown, order?: string[]): string {
   if (Array.isArray(v)) return `[${v.map((x) => inline(x)).join(', ')}]`;

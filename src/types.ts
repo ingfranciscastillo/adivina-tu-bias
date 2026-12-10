@@ -41,7 +41,6 @@ export interface Group {
   debut: string | null;
   company: string | null;
   wikidata: string | null;
-  source?: string;
 }
 
 export interface IdolRecord {
@@ -54,7 +53,6 @@ export interface IdolRecord {
   birth: string | null;
   nationality: CountryCode[] | null;
   birthCountry: CountryCode | null;
-  positions: string[] | null;
   heightCm: number | null;
   color: string | null;
   subunit: string | null;
@@ -70,8 +68,25 @@ export interface Dataset {
   idols: IdolRecord[];
 }
 
+// Forma de public/data/positions.json, con el ID de Wikidata del idol como clave.
+export interface PositionClaim {
+  // en inglés y en minúsculas, como lo usa la prensa: 'main vocalist', 'lead dancer', 'leader'…
+  role: string;
+  // artículo que menciona la posición; null = borrador sin confirmar, el juego no lo usa
+  source: string | null;
+  outlet?: string;
+}
+
+export interface PositionsFile {
+  version: number;
+  notes?: string;
+  idols: Record<string, { who: string; roles: PositionClaim[] }>;
+}
+
 export interface Idol extends IdolRecord {
   groupInfo: Group | null;
+  // solo las posiciones con fuente; null si no hay ninguna (no descarta a nadie)
+  positions: PositionClaim[] | null;
   maknae: boolean | null;
   oldest: boolean | null;
 }

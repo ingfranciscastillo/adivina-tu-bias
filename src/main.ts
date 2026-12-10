@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
-import type { AnswerKey, Dataset, Idol, Question } from './types.ts';
+import type { AnswerKey, Dataset, Idol, PositionsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
   const el = document.querySelector<T>(sel);
@@ -70,13 +70,17 @@ async function boot(): Promise<void> {
     setScreen('error');
     return;
   }
-  idols = prepare(data);
+  // sin posiciones el juego sigue: esas preguntas quedan como "no sabemos"
+  const positions = await fetch(`${import.meta.env.BASE_URL}data/positions.json`)
+    .then((r) => (r.ok ? (r.json() as Promise<PositionsFile>) : null))
+    .catch(() => null);
+  idols = prepare(data, positions);
   byId = new Map(idols.map((i) => [i.id, i]));
   game = new Game(idols, buildQuestions(idols, data.groups));
   fillRoster();
   fillCredits();
   fillWho();
-  slots = idols.slice(0, SLOTS).map((i) => i.id);
+  slots = firstSlots();
   buildBinder();
   bindEvents();
   intro();
@@ -154,6 +158,18 @@ function syncBinder(): number {
   return crossed;
 }
 
+// las 9 primeras photocards, alternando grupos para que el binder no muestre solo uno
+function firstSlots(): string[] {
+  const byGroup = new Map<string, Idol[]>();
+  for (const i of idols) byGroup.set(i.group ?? i.id, [...(byGroup.get(i.group ?? i.id) ?? []), i]);
+  const queues = [...byGroup.values()];
+  const out: string[] = [];
+  for (let k = 0; out.length < Math.min(SLOTS, idols.length); k++) {
+    for (const q of queues) if (q[k] && out.length < SLOTS) out.push(q[k].id);
+  }
+  return out;
+}
+
 // con más de 9 candidatos, las photocards tachadas se cambian por las siguientes
 function refill(): void {
   if (idols.length <= SLOTS) return;
@@ -178,7 +194,7 @@ function refill(): void {
 }
 
 function resetBinder(): void {
-  const fresh = idols.slice(0, SLOTS).map((i) => i.id);
+  const fresh = firstSlots();
   if (fresh.join() !== slots.join()) {
     slots = fresh;
     buildBinder();
@@ -278,6 +294,7 @@ function guess(idol: Idol): void {
   void renderPortrait($<HTMLCanvasElement>('#reveal-canvas'), idol, { cell: 11 });
   $('#reveal-tag').textContent = idol.stage;
   fillPhotoCredit($('#reveal-credit'), idol);
+  fillPositions($('#reveal-positions'), idol);
   $('#reveal-kicker').textContent = 'Creo que tu bias es…';
   $('#reveal-name').textContent = idol.stage;
   $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? `de ${idol.groupInfo.name}` : null].filter(Boolean).join(', ');
@@ -306,7 +323,7 @@ function guess(idol: Idol): void {
     tl.from(ui.revealCard, { scale: 0.3, opacity: 0, duration: t(0.5) }, 0);
   }
   tl.to(ui.revealCard, { rotationY: 180, duration: t(0.9), ease: 'back.out(1.3)' }, '+=0.1');
-  tl.fromTo('#reveal-kicker, #reveal-name, #reveal-sub, #reveal-ask, #reveal-credit', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: t(0.35), stagger: t(0.08) }, '-=0.45');
+  tl.fromTo('#reveal-kicker, #reveal-name, #reveal-sub, #reveal-positions, #reveal-ask, #reveal-credit', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: t(0.35), stagger: t(0.08) }, '-=0.45');
 }
 
 function guessYes(): void {
@@ -408,14 +425,23 @@ function fillPhotoCredit(el: HTMLElement, idol: Idol): void {
     ', vía Wikimedia Commons. Recortada y en halftone.');
 }
 
+// posiciones bajo la carta revelada, cada una enlazada al artículo que la menciona
+function fillPositions(el: HTMLElement, idol: Idol): void {
+  el.replaceChildren();
+  if (!idol.positions) return;
+  el.append(idol.positions.length > 1 ? 'Posiciones: ' : 'Posición: ');
+  idol.positions.forEach((p, n) => {
+    el.append(n ? ', ' : '', link(p.source!, p.role === 'leader' ? 'líder' : p.role));
+    if (p.outlet) el.append(` (${p.outlet})`);
+  });
+  el.append('.');
+}
+
 function fillCredits(): void {
   const ul = $('#credits-list');
-  const sourced = data.groups.filter((g) => g.source);
-  if (sourced.length) {
+  if (idols.some((i) => i.positions)) {
     const li = document.createElement('li');
-    li.append('Posiciones consultadas en kprofiles: ');
-    sourced.forEach((g, n) => li.append(n ? ', ' : '', link(g.source!, g.name)));
-    li.append('.');
+    li.textContent = 'Posiciones según la prensa coreana. Cada una enlaza al artículo que la menciona, debajo de la carta cuando se revela.';
     ul.append(li);
   }
   if (idols.some((i) => i.photo)) {

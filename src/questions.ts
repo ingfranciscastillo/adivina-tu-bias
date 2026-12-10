@@ -1,7 +1,7 @@
 // Prepara los datos (campos calculados) y arma las preguntas posibles.
 // Cada pregunta devuelve true, false o null (dato desconocido: no descarta a nadie).
 
-import type { Answerable, Dataset, Group, Idol, Question } from './types.ts';
+import type { Answerable, Dataset, Group, Idol, PositionsFile, Question } from './types.ts';
 
 const COUNTRY: Record<string, string> = {
   KR: 'Corea del Sur', JP: 'Japón', TW: 'Taiwán', CN: 'China', HK: 'Hong Kong', TH: 'Tailandia',
@@ -9,11 +9,16 @@ const COUNTRY: Record<string, string> = {
   VN: 'Vietnam', PH: 'Filipinas', MY: 'Malasia', DE: 'Alemania',
 };
 
-export function prepare(data: Dataset): Idol[] {
+export function prepare(data: Dataset, positions: PositionsFile | null): Idol[] {
   const groups = new Map(data.groups.map((g) => [g.id, g]));
+  const sourced = (qid: string | null) => {
+    const roles = (qid && positions?.idols[qid]?.roles.filter((r) => r.source)) || [];
+    return roles.length ? roles : null;
+  };
   const idols: Idol[] = data.idols.map((i) => ({
     ...i,
     groupInfo: (i.group && groups.get(i.group)) || null,
+    positions: sourced(i.wikidata),
     maknae: null,
     oldest: null,
   }));
@@ -39,7 +44,7 @@ export function prepare(data: Dataset): Idol[] {
 }
 
 const pos = (re: RegExp) => (i: Idol): Answerable =>
-  Array.isArray(i.positions) ? i.positions.some((p) => re.test(p)) : null;
+  i.positions ? i.positions.some((p) => re.test(p.role)) : null;
 const year = (d: string): number => Number(d.slice(0, 4));
 
 export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
