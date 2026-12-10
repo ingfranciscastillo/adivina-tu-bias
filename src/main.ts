@@ -6,6 +6,7 @@ import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
+import { shareImage, shareText } from './share.ts';
 import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
@@ -53,6 +54,8 @@ let slots: string[] = [];
 const cards = new Map<string, CardRef>();
 let busy = false;
 let guessed: Idol | null = null;
+// imagen para compartir, armada apenas acierta
+let shareFile: Promise<File | null> | null = null;
 let rotateTimer = 0;
 let rotatePaused = false;
 
@@ -366,7 +369,7 @@ function guess(idol: Idol): void {
   $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? `de ${idol.groupInfo.name}` : null].filter(Boolean).join(', ');
   $('#reveal-ask').hidden = false;
   $('#reveal-done').hidden = true;
-  $('#copy-status').textContent = '';
+  $('#share-status').textContent = '';
   ui.reveal.hidden = false;
   gsap.set(ui.reveal, { opacity: 1 });
   gsap.set(ui.revealCard, { clearProps: 'all' });
@@ -397,6 +400,7 @@ function guessYes(): void {
   const n = needGame().turns;
   $('#reveal-kicker').textContent = '¡Lo sabía!';
   const wins = addWin();
+  shareFile = shareImage(guessed, n).catch(() => null);
   $('#reveal-sub').textContent = `Adiviné a ${guessed.stage} en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}.` +
     (wins > 1 ? ` Ya van ${wins} bias adivinados.` : '');
   $('#reveal-ask').hidden = true;
@@ -582,15 +586,33 @@ function saveMiss(who: string): boolean {
   }
 }
 
-async function copyResult(): Promise<void> {
-  const name = $('#reveal-name').textContent ?? '';
-  const text = `Adivina tu bias leyó mi mente: ${name} en ${needGame().turns} preguntas.`;
-  const status = $('#copy-status');
+// Compartir: en el celular abre el menú del sistema con la imagen y el texto;
+// donde no se puede compartir una imagen, la descarga y copia el texto.
+async function shareResult(): Promise<void> {
+  if (!guessed) return;
+  const status = $('#share-status');
+  status.textContent = '';
+  const text = shareText(guessed, needGame().turns);
+  // la imagen ya se armó al acertar: el menú de compartir tiene que abrirse en el mismo clic
+  const file = await (shareFile ?? Promise.resolve(null));
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
+    if (!file && navigator.share) return await navigator.share({ text });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return;
+  }
+  if (file) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = 'Copiado.';
+    status.textContent = file ? 'Descargué la imagen y copié el texto. Pégalo junto a la imagen.' : 'Copié el texto. Pégalo donde quieras.';
   } catch {
-    status.textContent = `No pude copiarlo. Texto: ${text}`;
+    status.textContent = file ? `Descargué la imagen. Texto para acompañarla: ${text}` : `Texto: ${text}`;
   }
 }
 
@@ -616,7 +638,7 @@ function bindEvents(): void {
   $('#btn-no').addEventListener('click', guessNo);
   $('#btn-again').addEventListener('click', () => closeReveal(startGame));
   $('#btn-again-fallo').addEventListener('click', startGame);
-  $('#btn-copy').addEventListener('click', () => void copyResult());
+  $('#btn-share').addEventListener('click', () => void shareResult());
   $('#btn-credits').addEventListener('click', () => $<HTMLDialogElement>('#credits').showModal());
   $<HTMLFormElement>('#form-who').addEventListener('submit', (e) => {
     e.preventDefault();
