@@ -60,7 +60,25 @@ Una ficha por idol en `public/data/idols.json`:
 - Un dato que no sabemos se guarda como `null`: el juego no lo usa para descartar a nadie.
 - No se copian textos ni imágenes de dbkpop ni de kprofiles.
 
-**Versión 1:** TWICE, aespa y Stray Kids (21 idols) como datos semilla para probar el motor.
+**Catálogo:** todos los grupos de K-pop de Wikidata con sus integrantes actuales (unos 490 grupos y 1.760 idols), traídos con `pnpm sync`.
+
+### Catálogo completo
+
+`pnpm sync` consulta Wikidata y suma a `idols.json` los grupos con género K-pop y sus integrantes actuales (sin fecha de salida):
+
+- Nunca pisa un dato que ya está. Lo escrito a mano (alturas, colores, subunidades, fotos) se respeta; solo completa lo que falta.
+- Actualiza `links`, la cantidad de artículos de Wikipedia sobre el grupo y el idol. El motor lo usa como peso inicial: un idol conocido parte más probable que uno de un grupo chico.
+- Si un idol está en varios grupos (NCT, NCT 127, NCT Dream…), el grupo principal es el más conocido y el resto va en `otherGroups`.
+- Usa el nombre artístico: si Wikidata trae el nombre completo ("Kang Seul-gi"), toma el de pila de los alias ("Seulgi").
+- Descarta a quien no tenga ocupación musical ni sea de un país con escena idol (youtubers vinculados por error) y los grupos virtuales como K/DA.
+- Avisa, sin borrar, de los idols que dejaron de figurar como integrantes.
+- `pnpm sync --dry` muestra qué cambiaría.
+
+Wikidata se atrasa con los grupos nuevos (no tiene ninguna de las 16 subunidades de tripleS). Por eso las subunidades vienen de **MusicBrainz** (datos CC0, con API y muy al día en K-pop): `pnpm units` sigue el ID de MusicBrainz que Wikidata guarda de cada grupo e idol, así que no depende de cómo esté escrito el nombre. Se guarda en `units.json`. Si el grupo tiene subunidades en MusicBrainz y el idol no está en ninguna, cuenta como "no".
+
+No usamos dbkpop: no publica licencia ni API, no registra subunidades y sus fotos no son libres.
+
+Después de sincronizar, `pnpm photos` trae las fotos que falten. Las dos tareas se pueden correr cada semana.
 
 ### Posiciones con fuente
 
@@ -97,6 +115,10 @@ Solo descarga lo nuevo o lo que cambió. Si una cara queda chica o cortada, se c
 - Las respuestas son: Sí, Probablemente, No sé, Probablemente no, No.
 - Cada respuesta multiplica el peso de cada idol según lo probable que sea esa respuesta si fuera su bias. Así, un error de la persona no elimina al idol correcto para siempre.
 - La siguiente pregunta es la que divide el peso restante lo más cerca posible de 50/50.
+- Nunca pregunta por el nombre de un grupo ("¿Está en STAYC?") ni por agencias con menos de 4 grupos: sería hacer trampa. Solo rasgos que un fan conoce de su bias: chica o chico, generación y año de debut, agencia grande, nacionalidad, año y mes de nacimiento, si es líder, maknae o la mayor, posiciones, subunidades, solista.
+- Las preguntas tienen que sentirse como adivinar a una persona, no como leer su ficha: si actúa, si compone, si fue modelo, si toca un instrumento, si nació en Seúl o en Busan, si estudió en SOPA o Hanlim, si fue a la universidad, su tipo de sangre, su signo, si su grupo es grande, si es de otro país que el resto. El motor les da ventaja (×1,6) sobre las fechas cuando dividen casi igual de bien.
+- Estos rasgos vienen de Wikidata con `pnpm traits` (también corre dentro de `pnpm sync`) y se guardan en `traits.json`. Wikidata no dice "no actúa": que no figure cuenta como "no" solo si el idol tiene 10 artículos de Wikipedia o más; si no, queda como desconocido.
+- Cada idol parte con un peso según qué tan conocido es (artículos de Wikipedia del grupo y del idol).
 - El juego arriesga cuando un idol concentra más del 80 % del peso, o al llegar a 20 preguntas.
 - Si falla, ese idol sale de la lista y el juego sigue.
 

@@ -31,7 +31,6 @@
       <div class="strip"><h1>¿Quién es tu bias?</h1></div>
       <p class="hand">Piensa en tu idol favorito. Yo hago preguntas y tacho photocards hasta adivinarlo.</p>
       <button class="sticker big" id="btn-start" type="button" style="--c: #7CE0B8; --r: -3deg">Empezar</button>
-      <p class="small" id="roster-note">Cargando photocards…</p>
     </div>
 
     <div class="panel" id="p-juego" hidden>
@@ -56,7 +55,8 @@
       <p class="hand">Tu bias me ganó. ¿Quién era?</p>
       <form class="qcard" id="form-who">
         <label for="who">Tu bias</label>
-        <select id="who" required></select>
+        <input id="who" list="who-list" required autocomplete="off" placeholder="Escribe su nombre o su grupo">
+        <datalist id="who-list"></datalist>
         <div class="answers">
           <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg">Contárselo al juego</button>
         </div>

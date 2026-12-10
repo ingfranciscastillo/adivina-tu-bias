@@ -13,16 +13,14 @@
 //    para revisar todos los recortes de un vistazo. Los casos raros se corrigen con photoPick en el JSON.
 
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, unlink } from 'node:fs/promises';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import type { Dataset, Group, IdolRecord, Photo, PhotoPick } from '../src/types.ts';
+import type { Group, IdolRecord, Photo, PhotoPick } from '../src/types.ts';
+import { ROOT, getJson, politeFetch, qid, readData, sleep, sparql, writeData } from './wikidata.ts';
 
-const ROOT = new URL('../', import.meta.url);
-const DATA = new URL('public/data/idols.json', ROOT);
 const PHOTOS = new URL('public/photos/', ROOT);
-const UA = 'adivina-tu-bias/0.1 (photo sync script)';
 const WIDTH = 480;
 const HEIGHT = Math.round(WIDTH * (340 / 220)); // mismo formato que las photocards
 const FREE = /^(CC0|Public domain|PD[- ]|CC BY(-SA)? \d(\.\d)?|KOGL Type 1)/i;
@@ -30,38 +28,6 @@ const FREE = /^(CC0|Public domain|PD[- ]|CC BY(-SA)? \d(\.\d)?|KOGL Type 1)/i;
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function getJson<T>(url: URL): Promise<T> {
-  return (await politeFetch(url, 'application/json')).json() as Promise<T>;
-}
-
-// Reintenta ante 429 o 5xx, esperando lo que pide Retry-After (o 5 s, 10 s, 20 s…)
-async function politeFetch(url: URL | string, accept = '*/*'): Promise<Response> {
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept } });
-    if (res.ok) return res;
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= 5) throw new Error(`${res.status} ${res.statusText} en ${new URL(url).host}`);
-    const wait = Number(res.headers.get('retry-after')) * 1000 || 5000 * 2 ** (attempt - 1);
-    console.log(`    ${res.status}, reintento en ${Math.round(wait / 1000)} s`);
-    await sleep(wait);
-  }
-}
-
-interface SparqlResult {
-  results: { bindings: Record<string, { value: string } | undefined>[] };
-}
-
-async function sparql(query: string): Promise<SparqlResult['results']['bindings']> {
-  const url = new URL('https://query.wikidata.org/sparql');
-  url.searchParams.set('query', query);
-  url.searchParams.set('format', 'json');
-  return (await getJson<SparqlResult>(url)).results.bindings;
-}
-
-const qid = (uri: string) => uri.slice(uri.lastIndexOf('/') + 1);
 
 /* 1. IDs de Wikidata por grupo + fecha de nacimiento */
 async function resolveIds(groups: Group[], idols: IdolRecord[]): Promise<void> {
@@ -180,7 +146,8 @@ async function original(info: FileInfo): Promise<Buffer> {
   if (await exists(cached)) return readFile(cached);
   const buf = Buffer.from(await (await politeFetch(info.thumb, 'image/*')).arrayBuffer());
   await writeFile(cached, buf);
-  await sleep(1000); // sin prisa con los servidores de Wikimedia
+  // de a una y con pausa: Wikimedia pide no más de 2 descargas a la vez
+  await sleep(1000);
   return buf;
 }
 
@@ -226,13 +193,19 @@ async function savePhoto(info: FileInfo, id: string, pick: PhotoPick = {}): Prom
   return `photos/${name}`;
 }
 
-// hoja de contactos para revisar todos los recortes de un vistazo
-async function contactSheet(idols: IdolRecord[]): Promise<string | null> {
-  const withPhoto = idols.filter((i) => i.photo);
-  if (!withPhoto.length) return null;
+// hojas de contactos con los recortes de esta corrida, de 120 en 120, para revisarlos de un vistazo
+async function contactSheets(idols: IdolRecord[]): Promise<string[]> {
+  const out: string[] = [];
+  for (let n = 0; n * 120 < idols.length; n++) {
+    out.push(await contactSheet(idols.slice(n * 120, n * 120 + 120), idols.length > 120 ? `photos-sheet-${n + 1}.png` : 'photos-sheet.png'));
+  }
+  return out;
+}
+
+async function contactSheet(withPhoto: IdolRecord[], name: string): Promise<string> {
   const tw = 150;
   const th = Math.round(tw * (HEIGHT / WIDTH));
-  const cols = Math.min(8, withPhoto.length);
+  const cols = Math.min(12, withPhoto.length);
   const rows = Math.ceil(withPhoto.length / cols);
   const tiles = await Promise.all(withPhoto.map(async (idol, n) => {
     const label = Buffer.from(`<svg width="${tw}" height="22"><rect width="100%" height="100%" fill="#fff"/>
@@ -241,44 +214,15 @@ async function contactSheet(idols: IdolRecord[]): Promise<string | null> {
       .resize(tw, th).composite([{ input: label, gravity: 'south' }]).toBuffer();
     return { input: tile, left: (n % cols) * tw, top: Math.floor(n / cols) * th };
   }));
-  const out = fileURLToPath(new URL('photos-sheet.png', CACHE));
+  const out = fileURLToPath(new URL(name, CACHE));
   await sharp({ create: { width: cols * tw, height: rows * th, channels: 3, background: '#fff' } })
     .composite(tiles).png().toFile(out);
   return out;
 }
 
-/* 5. JSON con un idol por línea, como lo escribimos a mano */
-const GROUP_KEYS = ['id', 'wikidata', 'name', 'gender', 'debut', 'company'];
-const IDOL_KEYS = ['id', 'wikidata', 'stage', 'hangul', 'birthName', 'group', 'birth', 'nationality', 'birthCountry',
-  'heightCm', 'color', 'subunit', 'solo', 'photoPick', 'photo'];
-
-function inline(v: unknown, order?: string[]): string {
-  if (Array.isArray(v)) return `[${v.map((x) => inline(x)).join(', ')}]`;
-  if (v && typeof v === 'object') {
-    const o = v as Record<string, unknown>;
-    const keys = order ? [...order.filter((k) => k in o), ...Object.keys(o).filter((k) => !order.includes(k))] : Object.keys(o);
-    return `{ ${keys.filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}: ${inline(o[k])}`).join(', ')} }`;
-  }
-  return JSON.stringify(v);
-}
-
-function format(d: Dataset): string {
-  return `{
-  "version": ${d.version},
-  "notes": ${JSON.stringify(d.notes ?? '')},
-  "groups": [
-${d.groups.map((g) => `    ${inline(g, GROUP_KEYS)}`).join(',\n')}
-  ],
-  "idols": [
-${d.idols.map((i) => `    ${inline(i, IDOL_KEYS)}`).join(',\n')}
-  ]
-}
-`;
-}
-
 /* ---------- */
 
-const data = JSON.parse(await readFile(DATA, 'utf8')) as Dataset;
+const data = await readData();
 await mkdir(PHOTOS, { recursive: true });
 await mkdir(CACHE, { recursive: true });
 const targets = data.idols.filter((i) => !only || only.includes(i.id));
@@ -292,6 +236,11 @@ const images = await wikidataImages(targets);
 const chosen = new Map<string, string>();
 for (const idol of targets) {
   const options = idol.wikidata ? images.get(idol.wikidata) ?? [] : [];
+  if (idol.photoPick?.none) {
+    if (idol.photo) await unlink(new URL(idol.photo.file, new URL('public/', ROOT))).catch(() => {});
+    idol.photo = null;
+    continue;
+  }
   const pick = idol.photoPick?.file
     ?? (idol.photo && options.includes(idol.photo.source) ? idol.photo.source : options[0]);
   if (pick) chosen.set(idol.id, pick);
@@ -304,6 +253,7 @@ const infos = await commonsInfo([...new Set(chosen.values())]);
 console.log('4/4 Descargas');
 let saved = 0;
 const skipped: string[] = [];
+const done: IdolRecord[] = [];
 for (const idol of targets) {
   const title = chosen.get(idol.id);
   if (!title) { skipped.push(idol.id); continue; }
@@ -328,6 +278,8 @@ for (const idol of targets) {
     };
     idol.photo = photo;
     saved++;
+    done.push(idol);
+    if (saved % 5 === 0) await writeData(data); // por si se corta a mitad de camino
     console.log(`  ${idol.id}: ${info.license}, ${info.author}`);
   } catch (e) {
     console.warn(`  ${idol.id}: ${(e as Error).message}`);
@@ -335,7 +287,7 @@ for (const idol of targets) {
   }
 }
 
-await writeFile(DATA, format(data));
+await writeData(data);
 console.log(`\nListo: ${saved} fotos nuevas, ${targets.length - saved - skipped.length} ya estaban al día, ${skipped.length} sin foto${skipped.length ? ` (${skipped.join(', ')})` : ''}.`);
-const sheet = await contactSheet(data.idols);
-if (sheet) console.log(`Revisa los recortes en ${relative(process.cwd(), sheet)}. Si una cara queda chica o cortada, ajusta photoPick { zoom, focus } y vuelve a correr pnpm photos.`);
+const sheets = await contactSheets(done);
+if (sheets.length) console.log(`Revisa los recortes en ${sheets.map((f) => relative(process.cwd(), f)).join(', ')}. Si una cara queda chica o cortada, ajusta photoPick { zoom, focus } y vuelve a correr pnpm photos.`);

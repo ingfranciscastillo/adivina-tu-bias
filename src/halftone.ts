@@ -194,6 +194,9 @@ export function halftone(dst: HTMLCanvasElement, src: HTMLCanvasElement, { cell,
   ctx.globalAlpha = 1;
 }
 
+// para los idols sin color propio: uno fijo por idol, de la misma familia que los de TWICE
+const PASTELS = ['#F7B27A', '#8FD3F5', '#B5DB6E', '#FF9FC2', '#C3A3EC', '#9DE6CC', '#FF8A8A', '#86AEF2', '#FFE08A', '#F4A6B8', '#A9C8FF', '#FFC59E'];
+
 export async function renderPortrait(canvas: HTMLCanvasElement, idol: Idol, { cell }: { cell?: number } = {}): Promise<void> {
   const W = canvas.width;
   const H = canvas.height;
@@ -214,5 +217,5 @@ export async function renderPortrait(canvas: HTMLCanvasElement, idol: Idol, { ce
     }
   }
   if (!fromPhoto) drawSilhouette(s, W, H, hash(idol.id));
-  halftone(canvas, src, { cell: cell ?? Math.max(5, Math.round(W / 30)), paper: idol.color ?? '#FFFFFF', ink: '#1A1A1A', photo: fromPhoto });
+  halftone(canvas, src, { cell: cell ?? Math.max(5, Math.round(W / 30)), paper: idol.color ?? PASTELS[hash(idol.id) % PASTELS.length], ink: '#1A1A1A', photo: fromPhoto });
 }

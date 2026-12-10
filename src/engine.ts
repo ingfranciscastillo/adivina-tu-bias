@@ -22,7 +22,7 @@ export interface LogEntry {
 }
 
 interface Snapshot {
-  w: Map<string, number>;
+  w: Float64Array<ArrayBuffer>;
   asked: Set<string>;
   rejected: Set<string>;
   log: LogEntry[];
@@ -36,10 +36,18 @@ export interface Status {
   share: number;
 }
 
+// por debajo de este peso (sobre 1) un idol ya no cambia qué pregunta conviene; se salta para ir rápido
+const NEGLIGIBLE = 1e-7;
+
 export class Game {
   readonly idols: Idol[];
   readonly questions: Question[];
-  w = new Map<string, number>();
+  // respuesta de cada pregunta para cada idol, calculada una vez: 1 sí, 0 no, -1 no se sabe
+  private readonly table: Int8Array[];
+  private readonly baseRates: Float64Array;
+  private readonly index = new Map<string, number>();
+  private readonly qIndex = new Map<string, number>();
+  w: Float64Array<ArrayBuffer> = new Float64Array(0);
   asked = new Set<string>();
   rejected = new Set<string>();
   history: Snapshot[] = [];
@@ -49,12 +57,38 @@ export class Game {
 
   constructor(idols: Idol[], questions: Question[]) {
     this.idols = idols;
-    this.questions = questions;
+    idols.forEach((i, n) => this.index.set(i.id, n));
+    // solo sirven las preguntas que separan a alguien de alguien
+    const kept: Question[] = [];
+    const table: Int8Array[] = [];
+    for (const q of questions) {
+      const col = new Int8Array(idols.length);
+      let yes = false;
+      let no = false;
+      for (let n = 0; n < idols.length; n++) {
+        const v = q.test(idols[n]);
+        col[n] = v === null ? -1 : v ? 1 : 0;
+        if (v === true) yes = true;
+        else if (v === false) no = true;
+      }
+      if (yes && no) { kept.push(q); table.push(col); }
+    }
+    this.questions = kept;
+    this.table = table;
+    kept.forEach((q, n) => this.qIndex.set(q.id, n));
+    // proporción de "sí" entre los idols que tienen el dato
+    this.baseRates = Float64Array.from(this.table, (col) => {
+      let yes = 0;
+      let known = 0;
+      for (const v of col) if (v >= 0) { known++; yes += v; }
+      return known ? yes / known : 0.5;
+    });
     this.reset();
   }
 
   reset(): void {
-    this.w = new Map(this.idols.map((i) => [i.id, 1]));
+    this.w = Float64Array.from(this.idols, (i) => i.prior);
+    this.normalize();
     this.asked = new Set();
     this.rejected = new Set();
     this.history = [];
@@ -65,7 +99,7 @@ export class Game {
 
   private snapshot(): void {
     this.history.push({
-      w: new Map(this.w),
+      w: this.w.slice(),
       asked: new Set(this.asked),
       rejected: new Set(this.rejected),
       log: [...this.log],
@@ -86,85 +120,63 @@ export class Game {
     return true;
   }
 
-  private weight(id: string): number {
-    return this.w.get(id) ?? 0;
-  }
-
   private total(): number {
     let t = 0;
-    for (const v of this.w.values()) t += v;
+    for (const v of this.w) t += v;
     return t;
   }
 
   private normalize(): void {
     const t = this.total();
     if (t <= 0) return;
-    for (const [k, v] of this.w) this.w.set(k, v / t);
+    for (let n = 0; n < this.w.length; n++) this.w[n] /= t;
   }
 
   status(): Status {
-    const ranked = this.idols
-      .map((idol) => ({ idol, w: this.weight(idol.id) }))
-      .sort((a, b) => b.w - a.w);
-    const max = ranked[0]?.w ?? 0;
-    const alive = ranked
-      .filter((r) => r.w > 0 && r.w >= max * ALIVE_RATIO && !this.rejected.has(r.idol.id))
-      .map((r) => r.idol);
+    const order = this.idols.map((_, n) => n).sort((a, b) => this.w[b] - this.w[a]);
+    const max = this.w[order[0]] ?? 0;
+    const alive: Idol[] = [];
+    for (const n of order) {
+      const wn = this.w[n];
+      if (wn <= 0 || wn < max * ALIVE_RATIO) break;
+      if (!this.rejected.has(this.idols[n].id)) alive.push(this.idols[n]);
+    }
     const t = this.total();
     const top = alive[0] ?? null;
-    return { alive, top, share: top && t ? this.weight(top.id) / t : 0 };
-  }
-
-  private familyCount(family: string): number {
-    let n = 0;
-    for (const q of this.questions) if (q.family === family && this.asked.has(q.id)) n++;
-    return n;
+    return { alive, top, share: top && t ? this.w[this.index.get(top.id)!] / t : 0 };
   }
 
   nextQuestion(): Question | null {
     const t = this.total();
+    const active: number[] = [];
+    for (let n = 0; n < this.w.length; n++) if (this.w[n] > NEGLIGIBLE * t) active.push(n);
+    const famCount = new Map<string, number>();
+    for (const id of this.asked) {
+      const f = this.questions[this.qIndex.get(id) ?? -1]?.family;
+      if (f) famCount.set(f, (famCount.get(f) ?? 0) + 1);
+    }
     const cands: { q: Question; score: number }[] = [];
-    for (const q of this.questions) {
-      if (this.asked.has(q.id)) continue;
+    this.questions.forEach((q, k) => {
+      if (this.asked.has(q.id)) return;
+      const col = this.table[k];
       let pt = 0;
       let pf = 0;
-      for (const idol of this.idols) {
-        const wi = this.weight(idol.id);
-        if (!wi) continue;
-        const v = q.test(idol);
-        if (v === true) pt += wi;
-        else if (v === false) pf += wi;
+      for (const n of active) {
+        const v = col[n];
+        if (v === 1) pt += this.w[n];
+        else if (v === 0) pf += this.w[n];
       }
-      if (pt <= 0 || pf <= 0) continue;
+      if (pt <= 0 || pf <= 0) return;
       // las preguntas de una misma familia (años, agencia…) pierden puntos si ya salió una
-      const fam = q.family ? this.familyCount(q.family) : 0;
-      const score = (Math.min(pt, pf) / (pt + pf)) * ((pt + pf) / t) * 0.55 ** fam;
-      if (score > 0.005) cands.push({ q, score });
-    }
+      const fam = q.family ? famCount.get(q.family) ?? 0 : 0;
+      const score = (Math.min(pt, pf) / (pt + pf)) * ((pt + pf) / t) * 0.5 ** fam * q.flavor;
+      if (score > 1e-4) cands.push({ q, score });
+    });
     if (!cands.length) return null;
     cands.sort((a, b) => b.score - a.score);
     // entre las preguntas casi igual de buenas, una al azar para que cada partida sea distinta
     const near = cands.filter((c) => c.score >= cands[0].score - 0.03);
     return near[Math.floor(Math.random() * near.length)].q;
-  }
-
-  // proporción de "sí" entre los idols que tienen el dato
-  private baseRates = new Map<string, number>();
-  private baseRate(q: Question): number {
-    let p = this.baseRates.get(q.id);
-    if (p === undefined) {
-      let yes = 0;
-      let known = 0;
-      for (const idol of this.idols) {
-        const v = q.test(idol);
-        if (v === null) continue;
-        known++;
-        if (v) yes++;
-      }
-      p = known ? yes / known : 0.5;
-      this.baseRates.set(q.id, p);
-    }
-    return p;
   }
 
   ask(q: Question): void {
@@ -177,13 +189,15 @@ export class Game {
     const [ifTrue, ifFalse] = ANSWERS[key];
     this.snapshot();
     if (key !== 'nose') {
+      const k = this.qIndex.get(q.id)!;
+      const col = this.table[k];
       // dato desconocido: la respuesta vale lo que valdría para un idol cualquiera con el dato conocido.
       // Si no, quien no tiene el dato le ganaría a quien tiene un "sí" confirmado.
-      const p = this.baseRate(q);
+      const p = this.baseRates[k];
       const ifUnknown = p * ifTrue + (1 - p) * ifFalse;
-      for (const idol of this.idols) {
-        const v = q.test(idol);
-        this.w.set(idol.id, this.weight(idol.id) * (v === null ? ifUnknown : v ? ifTrue : ifFalse));
+      for (let n = 0; n < this.w.length; n++) {
+        const v = col[n];
+        this.w[n] *= v < 0 ? ifUnknown : v ? ifTrue : ifFalse;
       }
       this.normalize();
     }
@@ -195,7 +209,7 @@ export class Game {
 
   reject(id: string): void {
     this.snapshot();
-    this.w.set(id, 0);
+    this.w[this.index.get(id)!] = 0;
     this.rejected.add(id);
     this.normalize();
   }

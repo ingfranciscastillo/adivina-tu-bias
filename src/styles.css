@@ -25,7 +25,7 @@ body {
   background-size: 7px 7px;
   overflow-x: clip;
 }
-button, select { font: inherit; }
+button, select, input { font: inherit; }
 [hidden] { display: none !important; }
 
 /* barra superior */
@@ -74,7 +74,7 @@ button, select { font: inherit; }
 .qmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
 .qcard h2 { margin: 8px 0 20px; min-height: 2.3em; font-family: var(--f-display); font-stretch: 105%; font-weight: 800; font-size: clamp(22px, 2.3vw, 28px); line-height: 1.15; text-wrap: balance; }
 .qcard label { display: block; font-weight: 700; margin-bottom: 6px; }
-.qcard select { width: 100%; min-height: 48px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 16px; margin-bottom: 18px; }
+.qcard select, .qcard input { width: 100%; min-height: 48px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 16px; margin-bottom: 18px; }
 .note { margin: 12px 0 0; font-size: 15px; }
 .note.light { color: #fff; }
 

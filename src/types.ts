@@ -26,6 +26,8 @@ export type PhotoCrop = 'attention' | 'entropy' | 'north' | 'center';
 export interface PhotoPick {
   // usar este archivo de Commons en vez del que indica Wikidata
   file?: string;
+  // la foto disponible no muestra la cara (un logo, un escenario a oscuras): mejor la silueta
+  none?: boolean;
   // cómo recortar al formato de photocard; por defecto 'attention' (la zona con más detalle)
   crop?: PhotoCrop;
   // acercar: 2 = la mitad del encuadre máximo
@@ -41,6 +43,10 @@ export interface Group {
   debut: string | null;
   company: string | null;
   wikidata: string | null;
+  // fecha de disolución; null = sigue activo (o no lo sabemos)
+  disbanded?: string | null;
+  // artículos de Wikipedia sobre el grupo, en todos los idiomas: mide qué tan conocido es
+  links?: number;
 }
 
 export interface IdolRecord {
@@ -49,14 +55,19 @@ export interface IdolRecord {
   stage: string;
   hangul?: string;
   birthName?: string;
+  // grupo principal (el más conocido); otherGroups: subunidades y otros grupos en los que está hoy
   group: string | null;
+  otherGroups?: string[];
   birth: string | null;
   nationality: CountryCode[] | null;
   birthCountry: CountryCode | null;
   heightCm: number | null;
   color: string | null;
-  subunit: string | null;
+  // nombre de la subunidad; true = está en una pero no sabemos cuál; false = ninguna; null = no se sabe
+  subunit: string | boolean | null;
   solo: boolean | null;
+  // artículos de Wikipedia sobre el idol, en todos los idiomas
+  links?: number;
   photo: Photo | null;
   photoPick?: PhotoPick;
 }
@@ -77,6 +88,37 @@ export interface PositionClaim {
   outlet?: string;
 }
 
+// rasgos de fan desde Wikidata (scripts/traits.ts). null: no se sabe
+export interface Traits {
+  actor?: boolean | null;
+  writer?: boolean | null;
+  presenter?: boolean | null;
+  model?: boolean | null;
+  instrument?: boolean | null;
+  sibling?: boolean | null;
+  married?: boolean | null;
+  birthCity?: string;
+  // región de Corea del Sur donde nació (Seúl, Busan, Gyeonggi…)
+  region?: string;
+  schools?: string[];
+  university?: boolean;
+  blood?: 'A' | 'B' | 'O' | 'AB';
+}
+
+export interface TraitsFile {
+  source: string;
+  generated: string;
+  idols: Record<string, Traits>;
+}
+
+// subunidades desde MusicBrainz (scripts/units.ts), por QID
+export interface UnitsFile {
+  source: string;
+  generated: string;
+  groups: Record<string, string[]>;
+  idols: Record<string, string[]>;
+}
+
 export interface PositionsFile {
   version: number;
   notes?: string;
@@ -87,6 +129,15 @@ export interface Idol extends IdolRecord {
   groupInfo: Group | null;
   // solo las posiciones con fuente; null si no hay ninguna (no descarta a nadie)
   positions: PositionClaim[] | null;
+  traits: Traits;
+  // subunidades según MusicBrainz; [] si su grupo está ahí y no figura en ninguna; null si no se sabe
+  units: string[] | null;
+  // integrantes actuales de su grupo principal
+  groupSize: number | null;
+  // de un país distinto al de la mayoría de su grupo
+  foreign: boolean | null;
+  // peso inicial: los idols más conocidos parten con más probabilidad
+  prior: number;
   maknae: boolean | null;
   oldest: boolean | null;
 }
@@ -99,6 +150,8 @@ export interface Question {
   text: string;
   test: (idol: Idol) => Answerable;
   family: string | null;
+  // ventaja al elegir: las preguntas sobre su vida y carrera se sienten más a "adivinar" que las fechas
+  flavor: number;
 }
 
 export type AnswerKey = 'si' | 'prob' | 'nose' | 'probno' | 'no';

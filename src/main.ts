@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 import { Game } from './engine.ts';
 import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
-import type { AnswerKey, Dataset, Idol, PositionsFile, Question } from './types.ts';
+import type { AnswerKey, Dataset, Idol, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
   const el = document.querySelector<T>(sel);
@@ -71,13 +71,15 @@ async function boot(): Promise<void> {
     return;
   }
   // sin posiciones el juego sigue: esas preguntas quedan como "no sabemos"
-  const positions = await fetch(`${import.meta.env.BASE_URL}data/positions.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<PositionsFile>) : null))
+  const optional = <T>(file: string) => fetch(`${import.meta.env.BASE_URL}data/${file}`)
+    .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
     .catch(() => null);
-  idols = prepare(data, positions);
+  const [positions, traits, units] = await Promise.all([
+    optional<PositionsFile>('positions.json'), optional<TraitsFile>('traits.json'), optional<UnitsFile>('units.json'),
+  ]);
+  idols = prepare(data, positions, traits, units);
   byId = new Map(idols.map((i) => [i.id, i]));
   game = new Game(idols, buildQuestions(idols, data.groups));
-  fillRoster();
   fillCredits();
   fillWho();
   slots = firstSlots();
@@ -400,11 +402,6 @@ function confetti(): void {
 
 /* ---------- textos, créditos, formulario ---------- */
 
-function fillRoster(): void {
-  const names = data.groups.map((g) => g.name);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
-  $('#roster-note').textContent = `Por ahora juego con ${idols.length} idols de ${list}. Pronto llegan más grupos.`;
-}
 
 function link(href: string, text: string): HTMLAnchorElement {
   const a = document.createElement('a');
@@ -456,13 +453,15 @@ function fillCredits(): void {
   }
 }
 
+// con cientos de idols, un campo con sugerencias en vez de una lista larguísima
+const whoByLabel = new Map<string, string>();
 function fillWho(): void {
-  const sel = $<HTMLSelectElement>('#who');
-  sel.append(new Option('Elige a tu bias', ''));
+  const list = $('#who-list');
   for (const i of [...idols].sort((a, b) => a.stage.localeCompare(b.stage))) {
-    sel.append(new Option(i.groupInfo ? `${i.stage} (${i.groupInfo.name})` : i.stage, i.id));
+    const label = i.groupInfo ? `${i.stage} (${i.groupInfo.name})` : i.stage;
+    whoByLabel.set(label, i.id);
+    list.append(new Option(label));
   }
-  sel.append(new Option('No está en la lista', 'otro'));
 }
 
 function saveMiss(who: string): boolean {
@@ -510,8 +509,10 @@ function bindEvents(): void {
   $('#btn-credits').addEventListener('click', () => $<HTMLDialogElement>('#credits').showModal());
   $<HTMLFormElement>('#form-who').addEventListener('submit', (e) => {
     e.preventDefault();
-    const who = $<HTMLSelectElement>('#who').value;
-    if (!who) return;
+    const typed = $<HTMLInputElement>('#who').value.trim();
+    if (!typed) return;
+    // si no está en la lista, guardamos lo que escribió para sumarlo después
+    const who = whoByLabel.get(typed) ?? `otro: ${typed}`;
     $('#who-status').textContent = saveMiss(who)
       ? 'Anotado en este navegador. Me sirve para mejorar las preguntas.'
       : 'No pude guardarlo en este navegador.';

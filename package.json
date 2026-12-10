@@ -8,7 +8,10 @@
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc && tsc -p scripts",
-    "photos": "node scripts/photos.ts"
+    "photos": "node scripts/photos.ts",
+    "sync": "node scripts/sync.ts && node scripts/traits.ts && node scripts/units.ts",
+    "units": "node scripts/units.ts",
+    "traits": "node scripts/traits.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
