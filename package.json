@@ -12,10 +12,12 @@
     "sync": "node scripts/sync.ts && node scripts/traits.ts && node scripts/units.ts && node --disable-warning=ExperimentalWarning scripts/kpopping.ts",
     "kpopping": "node --disable-warning=ExperimentalWarning scripts/kpopping.ts",
     "units": "node scripts/units.ts",
-    "traits": "node scripts/traits.ts"
+    "traits": "node scripts/traits.ts",
+    "promo": "node --disable-warning=ExperimentalWarning scripts/promo.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "playwright": "1.66.0",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
