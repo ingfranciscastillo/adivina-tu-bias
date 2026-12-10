@@ -97,14 +97,33 @@ function match(i: IdolRecord): Row | null {
 }
 
 // la membresía del grupo que tenemos como principal; si no, la que Kpopping muestra primero
+// "vocalist (co-leader 2023-2024)" → vocalist + former leader; "visual (2009-2014)" → former visual.
+// Una posición con años que ya terminaron pasa a "former"; las de subunidad ("moon leader") quedan igual.
+const thisYear = new Date().getFullYear();
+function cleanRole(raw: string): string[] {
+  const fix = (r: string) => r.replace(/^sub-/, 'sub ').replace(/^(co-leader|leader \((korean|chinese)\))$/, 'leader')
+    .replace(/^ex leader$/, 'former leader').replace(/^former leader \(.*\)$/, 'former leader');
+  const m = raw.match(/^(.*?)\s*\((.*)\)$/);
+  if (!m || /^former /.test(raw)) return [fix(raw)];
+  const [, role, inner] = m;
+  const ended = (txt: string) => {
+    const ys = txt.match(/\d{4}\s*[-–]\s*(\d{4})/);
+    return ys ? Number(ys[1]) < thisYear : false;
+  };
+  const lead = inner.match(/^(co-)?leader\b(.*)$/);
+  if (lead) return [fix(role), ended(lead[2]) ? 'former leader' : 'leader'];
+  if (/^\d{4}/.test(inner)) return [ended(inner) ? `former ${fix(role)}` : fix(role)];
+  return [fix(raw)];
+}
+
 const ownMembership = (r: Row, group: string) =>
   (membershipsOf.get(r.id) ?? []).find((x) => (groupNames.get(x.group_id) ?? []).some((n) => norm(n) === group));
 function roles(r: Row, group: string): string[] | undefined {
   const list = membershipsOf.get(r.id) ?? [];
   const m = ownMembership(r, group)
     ?? [...list].filter((x) => !x.leave_date).sort((a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0))[0];
-  const out = (m?.position ?? '').split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
-  return out.length ? out : undefined;
+  const out = (m?.position ?? '').split(',').flatMap((p) => cleanRole(p.trim().toLowerCase())).filter(Boolean);
+  return out.length ? [...new Set(out)] : undefined;
 }
 
 // ciudad natal en texto libre ("Yongin, Gyeonggi-do", "Mia-dong, Gangbuk-gu, Seoul") → región, como en traits.json

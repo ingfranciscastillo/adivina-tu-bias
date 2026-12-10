@@ -116,8 +116,12 @@ function served(i: { birth: string | null; nationality?: string[] | null }, kp: 
   return i.birth && Number(i.birth.slice(0, 4)) >= 2000 ? false : null;
 }
 
-const pos = (re: RegExp) => (i: Idol): Answerable =>
-  i.positions ? i.positions.some((p) => re.test(p.role)) : null;
+// una posición actual responde "sí"; una que tuvo antes ("former visual") no se sabe cómo la contaría un fan
+const pos = (re: RegExp) => (i: Idol): Answerable => {
+  if (!i.positions) return null;
+  if (i.positions.some((p) => re.test(p.role) && !/^former /.test(p.role))) return true;
+  return i.positions.some((p) => re.test(p.role)) ? null : false;
+};
 const year = (d: string): number => Number(d.slice(0, 4));
 
 const BIG4 = /^(SM|JYP|YG) Entertainment$|^(HYBE|Big Hit|Pledis|Source Music|Belift Lab|KOZ|ADOR)/i;
@@ -213,15 +217,25 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('born-abroad', '¿Nació en un país distinto al de su nacionalidad?', (i) =>
     i.birthCountry && i.nationality ? !i.nationality.includes(i.birthCountry) : null);
 
-  add('leader', '¿Es líder de su grupo?', pos(/^leader/));
-  add('main-vocal', '¿Es main vocalist?', pos(/main vocal/));
-  add('vocal', '¿Es main o lead vocalist?', pos(/(main|lead) vocal/));
-  add('rapper', '¿Rapea en su grupo?', pos(/rapper/));
-  add('main-rapper', '¿Es main rapper?', pos(/main rapper/));
-  add('main-dancer', '¿Es main dancer?', pos(/main dancer/));
-  add('dancer', '¿Es main o lead dancer?', pos(/(main|lead) dancer/));
-  add('center', '¿Suele ser center en las coreografías?', pos(/center/));
-  add('visual', '¿Es visual del grupo?', pos(/visual/));
+  // Un "no" solo vale si en su grupo alguien tiene esa posición: si Kpopping no nombra a ningún visual
+  // ni a ningún main vocalist del grupo, no sabemos quién lo es (STAYC tiene solo "vocalist" y "rapper").
+  const covered = (re: RegExp) => {
+    const test = pos(re);
+    const groupsWith = new Set(idols.filter((i) => i.group && test(i) === true).map((i) => i.group!));
+    return (i: Idol): Answerable => {
+      const v = test(i);
+      return v === false && !(i.group && groupsWith.has(i.group)) ? null : v;
+    };
+  };
+  add('leader', '¿Es líder de su grupo?', covered(/^(former )?leader$/));
+  add('main-vocal', '¿Es main vocalist?', covered(/^(former )?main vocal/));
+  add('vocal', '¿Es main o lead vocalist?', covered(/^(former )?(main|lead) vocal/));
+  add('rapper', '¿Rapea en su grupo?', covered(/rapper/));
+  add('main-rapper', '¿Es main rapper?', covered(/^(former )?main rapper/));
+  add('main-dancer', '¿Es main dancer?', covered(/^(former )?main dancer/));
+  add('dancer', '¿Es main o lead dancer?', covered(/^(former )?(main|lead) dancer/));
+  add('center', '¿Suele ser center en las coreografías?', covered(/^(former )?center/));
+  add('visual', '¿Es visual del grupo?', covered(/^(former )?(visual|face of the group)/));
   add('maknae', '¿Es maknae, la persona más joven del grupo?', (i) => i.maknae);
   add('oldest', '¿Es la persona mayor del grupo?', (i) => i.oldest);
   // alturas: varios cortes en una familia, el motor elige el que mejor separe a los que quedan

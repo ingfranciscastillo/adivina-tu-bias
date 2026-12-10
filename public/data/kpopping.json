@@ -162,7 +162,7 @@
     "leader",
     "main dancer",
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "face of the group",
     "center"
@@ -182,7 +182,7 @@
    "bias": 1722,
    "roles": [
     "main rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "2000-10-30",
    "gender": "f",
@@ -393,7 +393,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "maknae"
    ],
    "birth": "1997-03-27",
@@ -626,7 +626,7 @@
     "leader",
     "main rapper",
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "center"
    ],
@@ -645,7 +645,7 @@
    "bias": 101,
    "roles": [
     "lead vocalist",
-    "sub-rapper",
+    "sub rapper",
     "visual",
     "face of the group",
     "maknae"
@@ -664,7 +664,7 @@
    "roles": [
     "lead dancer",
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "center"
    ],
@@ -851,7 +851,7 @@
    "bias": 54,
    "roles": [
     "vocalist",
-    "sub-rapper",
+    "sub rapper",
     "visual"
    ],
    "birth": "1984-11-12",
@@ -869,7 +869,7 @@
    "bias": 208,
    "roles": [
     "lead vocalist",
-    "sub-rapper"
+    "sub rapper"
    ],
    "birth": "1989-08-01",
    "gender": "f",
@@ -959,7 +959,7 @@
    "roles": [
     "lead dancer",
     "lead rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1990-02-10",
    "gender": "f",
@@ -1150,7 +1150,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1989-12-05",
    "gender": "f",
@@ -1200,7 +1200,7 @@
    "roles": [
     "main dancer",
     "main rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1989-09-22",
    "gender": "f",
@@ -1216,8 +1216,8 @@
    "url": "https://kpopping.com/profiles/idol/Yeri",
    "bias": 425,
    "roles": [
-    "sub-vocalist",
-    "sub-rapper",
+    "sub vocalist",
+    "sub rapper",
     "maknae"
    ],
    "birth": "1999-03-05",
@@ -1276,7 +1276,7 @@
    "roles": [
     "main dancer",
     "lead vocalist",
-    "center (2016-2023)"
+    "former center"
    ],
    "birth": "1998-01-26",
    "gender": "m",
@@ -1293,7 +1293,7 @@
    "bias": 622,
    "roles": [
     "lead rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1996-09-03",
    "gender": "f",
@@ -1910,7 +1910,7 @@
     "leader",
     "main dancer",
     "lead vocalist",
-    "sub-rapper"
+    "sub rapper"
    ],
    "birth": "2000-05-26",
    "gender": "f",
@@ -1930,7 +1930,7 @@
     "rapper",
     "dancer",
     "vocalist",
-    "maknae (2016)"
+    "maknae"
    ],
    "birth": "1999-08-02",
    "gender": "m",
@@ -2294,7 +2294,7 @@
    "roles": [
     "main rapper",
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "center"
    ],
    "birth": "2001-04-17",
@@ -2690,7 +2690,7 @@
    "roles": [
     "main dancer",
     "vocalist",
-    "visual (2009-2017)"
+    "former visual"
    ],
    "birth": "1988-04-09",
    "gender": "f",
@@ -2785,7 +2785,7 @@
    "bias": 8,
    "roles": [
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "maknae"
    ],
@@ -3044,7 +3044,7 @@
    "bias": 25,
    "roles": [
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "leader"
    ],
@@ -3099,7 +3099,7 @@
    "bias": 246,
    "roles": [
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual"
    ],
    "birth": "2001-02-05",
@@ -3182,7 +3182,7 @@
     "main rapper",
     "lead vocalist",
     "lead dancer",
-    "maknae (2010-2018)"
+    "former maknae"
    ],
    "birth": "1992-07-31",
    "gender": "f",
@@ -3416,7 +3416,7 @@
    "bias": 672,
    "roles": [
     "main vocalist",
-    "sub-rapper"
+    "sub rapper"
    ],
    "birth": "2000-07-21",
    "gender": "f",
@@ -3482,8 +3482,8 @@
    "bias": 1217,
    "roles": [
     "main dancer",
-    "sub-vocalist",
-    "sub-rapper"
+    "sub vocalist",
+    "sub rapper"
    ],
    "birth": "2001-06-05",
    "gender": "f",
@@ -3566,7 +3566,7 @@
    "url": "https://kpopping.com/profiles/idol/Boram",
    "bias": 21,
    "roles": [
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1986-03-22",
    "gender": "f",
@@ -3728,7 +3728,7 @@
     "leader",
     "main vocalist",
     "lead dancer",
-    "rapper (2010-2019)"
+    "former rapper"
    ],
    "birth": "1989-05-07",
    "gender": "f",
@@ -4172,7 +4172,8 @@
    "url": "https://kpopping.com/profiles/idol/Sieun2",
    "bias": 161,
    "roles": [
-    "main vocalist (co-leader 2023-2024)"
+    "main vocalist",
+    "former leader"
    ],
    "birth": "2001-08-01",
    "gender": "f",
@@ -4264,7 +4265,7 @@
    "roles": [
     "lead dancer",
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "maknae"
    ],
@@ -4728,7 +4729,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual",
     "maknae"
    ],
@@ -4982,7 +4983,7 @@
     "lead rapper",
     "lead dancer",
     "vocalist",
-    "visual (2009-2014)"
+    "former visual"
    ],
    "birth": "1990-10-07",
    "gender": "m",
@@ -5015,7 +5016,7 @@
    "url": "https://kpopping.com/profiles/idol/Jeno",
    "bias": 232,
    "roles": [
-    "nct dream leader (2026-)",
+    "nct dream leader",
     "dancer",
     "rapper",
     "vocalist",
@@ -5205,7 +5206,7 @@
    "url": "https://kpopping.com/profiles/idol/Jinyoung3",
    "bias": 20,
    "roles": [
-    "ex leader",
+    "former leader",
     "lead vocalist"
    ],
    "birth": "1991-11-18",
@@ -5579,7 +5580,7 @@
    "bias": 143,
    "roles": [
     "lead rapper",
-    "sub-vocalist",
+    "sub vocalist",
     "visual"
    ],
    "birth": "1999-07-05",
@@ -5598,7 +5599,7 @@
    "roles": [
     "leader",
     "main vocalist",
-    "main dancer (2009-2016)"
+    "former main dancer"
    ],
    "birth": "1983-08-02",
    "gender": "f",
@@ -6184,7 +6185,7 @@
    "roles": [
     "vocalist",
     "dancer",
-    "maknae (2016)"
+    "maknae"
    ],
    "birth": "2000-06-06",
    "gender": "m",
@@ -6340,7 +6341,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "vocalist (2016-2023)"
+    "former vocalist"
    ],
    "birth": "1999-02-25",
    "gender": "m",
@@ -6376,7 +6377,7 @@
     "dancer",
     "vocalist",
     "rapper",
-    "maknae (2016-2024)"
+    "former maknae"
    ],
    "birth": "2002-02-05",
    "gender": "m",
@@ -6493,7 +6494,7 @@
    "roles": [
     "main dancer",
     "lead vocalist",
-    "sub-rapper"
+    "sub rapper"
    ],
    "birth": "1979-07-28",
    "gender": "m",
@@ -6561,7 +6562,7 @@
    "roles": [
     "lead rapper",
     "lead dancer",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1980-08-19",
    "gender": "m",
@@ -7156,7 +7157,7 @@
    "url": "https://kpopping.com/profiles/idol/Taewoo",
    "bias": 0,
    "roles": [
-    "co-leader",
+    "leader",
     "main vocalist",
     "maknae"
    ],
@@ -7219,7 +7220,7 @@
    "bias": 3,
    "roles": [
     "lead dancer",
-    "sub-rapper",
+    "sub rapper",
     "maknae"
    ],
    "birth": "1981-01-21",
@@ -7374,7 +7375,7 @@
    "url": "https://kpopping.com/profiles/idol/Sungjoo",
    "bias": 6,
    "roles": [
-    "leader (korean)",
+    "leader",
     "main vocalist"
    ],
    "birth": "1994-02-16",
@@ -8270,7 +8271,7 @@
    "url": "https://kpopping.com/profiles/idol/E-Young",
    "bias": 7,
    "roles": [
-    "lead vocalist (2010-2019)"
+    "former lead vocalist"
    ],
    "birth": "1992-08-16",
    "gender": "f",
@@ -8369,7 +8370,7 @@
    "bias": 33,
    "roles": [
     "main dancer",
-    "sub vocalist (2020-2025)"
+    "former sub vocalist"
    ],
    "birth": "1996-12-25",
    "gender": "f",
@@ -8854,7 +8855,7 @@
    "url": "https://kpopping.com/profiles/idol/Yi-Xuan",
    "bias": 4,
    "roles": [
-    "leader (chinese)",
+    "leader",
     "lead rapper",
     "vocalist"
    ],
@@ -8982,7 +8983,7 @@
     "guitarist",
     "bassist",
     "drummer",
-    "sub-vocalist",
+    "sub vocalist",
     "maknae"
    ],
    "birth": "1985-03-26",
@@ -9278,7 +9279,7 @@
     "main rapper",
     "vocalist",
     "visual",
-    "face of the group (2016-2021)"
+    "former face of the group"
    ],
    "birth": "1993-10-28",
    "gender": "m",
@@ -10238,7 +10239,8 @@
    "bias": 206,
    "roles": [
     "vocalist",
-    "rapper (leader 2020–2023)"
+    "rapper",
+    "former leader"
    ],
    "birth": "2001-03-13",
    "gender": "f",
@@ -10967,7 +10969,7 @@
    "url": "https://kpopping.com/profiles/idol/Lee-Saerom",
    "bias": 124,
    "roles": [
-    "captain (2017-2024)",
+    "former captain",
     "lead dancer",
     "sub vocalist",
     "visual"
@@ -11707,7 +11709,7 @@
    "roles": [
     "lead vocalist",
     "lead rapper",
-    "maknae (2012-2017)"
+    "former maknae"
    ],
    "birth": "1991-05-15",
    "gender": "f",
@@ -12061,7 +12063,7 @@
    "roles": [
     "main rapper",
     "main dancer",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1993-06-12",
    "gender": "f",
@@ -12945,7 +12947,7 @@
    "bias": 171,
    "roles": [
     "main dancer",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "2002-09-21",
    "gender": "f",
@@ -13059,7 +13061,7 @@
    "bias": 0,
    "roles": [
     "former leader",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1994-03-03",
    "gender": "f",
@@ -13535,7 +13537,7 @@
    "url": "https://kpopping.com/profiles/idol/Wonjin",
    "bias": 29,
    "roles": [
-    "co-leader",
+    "leader",
     "lead vocalist",
     "lead dancer"
    ],
@@ -14293,7 +14295,8 @@
    "url": "https://kpopping.com/profiles/idol/Seeun",
    "bias": 141,
    "roles": [
-    "vocalist (co-leader 2023-2024)"
+    "vocalist",
+    "former leader"
    ],
    "birth": "2003-06-14",
    "gender": "f",
@@ -14542,7 +14545,7 @@
    "roles": [
     "lead rapper",
     "vocalist",
-    "maknae (2016-2022)"
+    "former maknae"
    ],
    "birth": "1996-05-08",
    "gender": "m",
@@ -15034,7 +15037,7 @@
    "url": "https://kpopping.com/profiles/idol/Fuma",
    "bias": 121,
    "roles": [
-    "sub-leader",
+    "sub leader",
     "vocalist"
    ],
    "birth": "1998-06-29",
@@ -15200,7 +15203,7 @@
    "bias": 12,
    "roles": [
     "leader",
-    "main vocalist (2019-2021)"
+    "former main vocalist"
    ],
    "birth": "1994-01-17",
    "gender": "m",
@@ -15261,7 +15264,8 @@
    "bias": 12,
    "roles": [
     "vocalist",
-    "visual (leader 2012–2018)"
+    "visual",
+    "former leader"
    ],
    "birth": "1989-09-05",
    "gender": "f",
@@ -15320,7 +15324,7 @@
    "roles": [
     "leader",
     "lead vocalist",
-    "lead rapper (2020-2025)"
+    "former lead rapper"
    ],
    "birth": "1995-08-12",
    "gender": "f",
@@ -15807,7 +15811,7 @@
    "roles": [
     "main rapper",
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "visual"
    ],
    "birth": "1999-10-16",
@@ -16216,7 +16220,7 @@
    "bias": 2,
    "roles": [
     "main dancer",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1996-11-30",
    "gender": "f",
@@ -16801,7 +16805,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "2001-04-25",
    "gender": "m",
@@ -16881,7 +16885,7 @@
    "url": "https://kpopping.com/profiles/idol/Serim",
    "bias": 37,
    "roles": [
-    "former leader (2020-2025)",
+    "former leader",
     "main rapper",
     "visual"
    ],
@@ -17404,7 +17408,7 @@
    "bias": 1,
    "roles": [
     "leader",
-    "main vocalist (2007-2018)"
+    "former main vocalist"
    ],
    "birth": "1986-08-04",
    "gender": "f",
@@ -17674,7 +17678,7 @@
    "url": "https://kpopping.com/profiles/idol/Jiyoon",
    "bias": 1,
    "roles": [
-    "sub-vocals"
+    "sub vocals"
    ],
    "birth": "1996-01-06",
    "gender": "f",
@@ -17690,7 +17694,7 @@
     "sub vocalist",
     "sub rapper",
     "visual",
-    "center (2020-2025)"
+    "former center"
    ],
    "birth": "1999-11-09",
    "gender": "f",
@@ -17757,7 +17761,7 @@
    "bias": 0,
    "roles": [
     "leader",
-    "vocalist (2005-2008)"
+    "former vocalist"
    ],
    "birth": "1978-12-16",
    "gender": "f",
@@ -17821,7 +17825,7 @@
    "roles": [
     "vocalist",
     "rapper",
-    "maknae (2013-2016)"
+    "former maknae"
    ],
    "birth": "1993-10-17",
    "gender": "f",
@@ -17998,7 +18002,7 @@
    "roles": [
     "main rapper",
     "lead dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "maknae"
    ],
    "birth": "2008-03-20",
@@ -18082,7 +18086,7 @@
    "url": "https://kpopping.com/profiles/idol/Cho-Ha-Rang",
    "bias": 0,
    "roles": [
-    "sub vocalist (2002-2006)"
+    "former sub vocalist"
    ],
    "birth": "1984-06-23",
    "gender": "f",
@@ -18784,7 +18788,7 @@
    "url": "https://kpopping.com/profiles/idol/Choi-Seong-Hyeok",
    "bias": 1,
    "roles": [
-    "sub-vocalist",
+    "sub vocalist",
     "visual"
    ],
    "birth": "1994-09-24",
@@ -18799,7 +18803,7 @@
    "bias": 1,
    "roles": [
     "lead dancer",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "1995-02-10",
    "gender": "m",
@@ -19452,8 +19456,8 @@
    "url": "https://kpopping.com/profiles/idol/Sora2",
    "bias": 31,
    "roles": [
-    "sub-vocalist",
-    "sub-rapper"
+    "sub vocalist",
+    "sub rapper"
    ],
    "birth": "2003-08-30",
    "gender": "f",
@@ -19673,7 +19677,7 @@
    "url": "https://kpopping.com/profiles/idol/Jang-Yeojun",
    "bias": 38,
    "roles": [
-    "sub-leader",
+    "sub leader",
     "main dancer",
     "lead vocalist"
    ],
@@ -19837,7 +19841,7 @@
    "url": "https://kpopping.com/profiles/idol/melonii9",
    "bias": 11,
    "roles": [
-    "main vocalist (2021-2025)"
+    "former main vocalist"
    ],
    "birth": "1999-03-31",
    "gender": "f",
@@ -20179,7 +20183,7 @@
    "roles": [
     "main rapper",
     "lead dancer",
-    "lead vocalist (2020-2025)"
+    "former lead vocalist"
    ],
    "birth": "1998-01-20",
    "gender": "f",
@@ -20248,7 +20252,7 @@
    "roles": [
     "main dancer",
     "lead rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "2001-03-29",
    "gender": "m",
@@ -20305,7 +20309,7 @@
    "bias": 4,
    "roles": [
     "lead dancer",
-    "sub-vocalist (2020-2026)"
+    "sub vocalist"
    ],
    "birth": "2000-12-22",
    "gender": "m",
@@ -20746,7 +20750,7 @@
    "bias": 0,
    "roles": [
     "sub vocalist",
-    "maknae (2000-2002)"
+    "former maknae"
    ],
    "birth": "1984-10-29",
    "gender": "f",
@@ -21181,7 +21185,7 @@
    "roles": [
     "main rapper",
     "main dancer",
-    "maknae (2013–2015)"
+    "former maknae"
    ],
    "birth": "1993-03-20",
    "gender": "m",
@@ -21335,7 +21339,7 @@
    "url": "https://kpopping.com/profiles/idol/Yeonoh",
    "bias": 0,
    "roles": [
-    "vocalist (2005-2009)"
+    "former vocalist"
    ],
    "birth": "1979-12-18",
    "gender": "f",
@@ -21418,7 +21422,7 @@
    "roles": [
     "leader",
     "lead vocalist",
-    "rapper (1999-2005)"
+    "former rapper"
    ],
    "birth": "1980-03-16",
    "gender": "f",
@@ -21766,7 +21770,7 @@
    "bias": 17,
    "roles": [
     "main dancer",
-    "sub-vocalist",
+    "sub vocalist",
     "center"
    ],
    "birth": "2007-06-06",
@@ -21779,7 +21783,7 @@
    "url": "https://kpopping.com/profiles/idol/Kotoko",
    "bias": 194,
    "roles": [
-    "sub-rapper"
+    "sub rapper"
    ],
    "birth": "2007-10-28",
    "gender": "f",
@@ -22134,7 +22138,7 @@
    "bias": 36,
    "roles": [
     "main vocalist",
-    "sub-dancer"
+    "sub dancer"
    ],
    "birth": "2001-01-13",
    "gender": "f",
@@ -22437,7 +22441,7 @@
    "bias": 7,
    "roles": [
     "leader",
-    "rapper (2025-2026)"
+    "rapper"
    ],
    "birth": "2006-04-10",
    "gender": "f",
@@ -22978,7 +22982,7 @@
     "leader",
     "main dancer",
     "rapper",
-    "sub-vocalist"
+    "sub vocalist"
    ],
    "birth": "2001-04-10",
    "gender": "m",
@@ -23312,7 +23316,7 @@
    "url": "https://kpopping.com/profiles/idol/Dongwon",
    "bias": 1,
    "roles": [
-    "main rapper (2018-2026)"
+    "main rapper"
    ],
    "birth": "1993-01-01",
    "gender": "m",
@@ -23965,7 +23969,7 @@
    "bias": 19,
    "roles": [
     "sub vocalist",
-    "visual (2018-2022)"
+    "former visual"
    ],
    "birth": "1997-09-04",
    "gender": "f",
@@ -24213,7 +24217,7 @@
    "bias": 11,
    "roles": [
     "lead dancer",
-    "lead vocalist (2021-2026)"
+    "lead vocalist"
    ],
    "birth": "2000-03-24",
    "gender": "f",
@@ -24853,7 +24857,7 @@
    "url": "https://kpopping.com/profiles/idol/Ain4",
    "bias": 3,
    "roles": [
-    "vocalist (2024-2025)"
+    "former vocalist"
    ],
    "birth": "2004-03-06",
    "gender": "f",
@@ -24955,7 +24959,7 @@
    "bias": 13,
    "roles": [
     "main vocalist",
-    "maknae (2020-2022)"
+    "former maknae"
    ],
    "birth": "2001-01-11",
    "gender": "f",
