@@ -13,7 +13,8 @@
     "kpopping": "node --disable-warning=ExperimentalWarning scripts/kpopping.ts",
     "units": "node scripts/units.ts",
     "traits": "node scripts/traits.ts",
-    "promo": "node --disable-warning=ExperimentalWarning scripts/promo.ts"
+    "promo": "node --disable-warning=ExperimentalWarning scripts/promo.ts",
+    "og": "node --disable-warning=ExperimentalWarning scripts/og.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adivina-tu-bias.vercel.app/sitemap.xml

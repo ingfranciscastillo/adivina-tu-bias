@@ -3,7 +3,7 @@
 
 import { renderPortrait } from './halftone.ts';
 import type { Idol } from './types.ts';
-import type { Strings } from './i18n.ts';
+import { detectLang, langPath, type Strings } from './i18n.ts';
 
 const W = 1080;
 const H = 1350;
@@ -14,7 +14,8 @@ const DISPLAY = '"Hubot Sans Variable", system-ui, sans-serif';
 const TEXT = '"Mona Sans Variable", system-ui, sans-serif';
 const HAND = '"Patrick Hand", cursive';
 
-export const gameUrl = (): string => new URL(import.meta.env.BASE_URL, location.origin).href;
+// el link lleva a la página del idioma en que se jugó, así la vista previa sale en ese idioma
+export const gameUrl = (): string => new URL(langPath(detectLang()), location.origin).href;
 
 export const shareText = (idol: Idol, n: number, T: Strings): string => T.shareText(idol.stage, n, gameUrl());
 

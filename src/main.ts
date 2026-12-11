@@ -8,7 +8,7 @@ import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
 import { biasPicker, type Picker } from './picker.ts';
-import { detectLang, saveLang, STRINGS, LANG_NAMES, type Lang } from './i18n.ts';
+import { detectLang, saveLang, langPath, STRINGS, LANG_NAMES, type Lang } from './i18n.ts';
 import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
@@ -103,9 +103,7 @@ function applyLang(): void {
   select.addEventListener('change', () => {
     const next = select.value as Lang;
     saveLang(next);
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    location.replace(url);
+    location.assign(new URL(langPath(next), location.origin));
   });
 }
 

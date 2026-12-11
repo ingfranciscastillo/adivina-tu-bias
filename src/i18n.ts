@@ -8,9 +8,12 @@ const LANG_KEY = 'adivina-tu-bias:idioma';
 
 const isLang = (v: string | null | undefined): v is Lang => v === 'es' || v === 'en' || v === 'pt';
 
-// ?lang=en en la dirección, después lo que eligió la última vez, después el idioma del navegador;
+// la ruta (/en/, /pt/), ?lang=en en la dirección, después lo que eligió la última vez, después el idioma del navegador;
 // si no es ninguno de los tres, inglés
 export function detectLang(): Lang {
+  // /en/ y /pt/ son páginas propias, con su vista previa al compartir: mandan sobre todo lo demás
+  const path = location.pathname.match(/^\/(en|pt)\//)?.[1];
+  if (isLang(path)) return path;
   const param = new URLSearchParams(location.search).get('lang');
   if (isLang(param)) return param;
   try {
@@ -24,6 +27,9 @@ export function detectLang(): Lang {
   return 'en';
 }
 
+// dirección de la página de cada idioma; el español está en la raíz
+export const langPath = (lang: Lang): string => (lang === 'es' ? '/' : `/${lang}/`);
+
 export function saveLang(lang: Lang): void {
   try {
     localStorage.setItem(LANG_KEY, lang);
@@ -35,6 +41,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const es = {
   title: 'Adivina tu bias',
   description: 'Piensa en tu idol favorito, responde preguntas y el juego adivina a tu bias tachando photocards.',
+  // vista previa al compartir el link (cada idioma tiene su página: /, /en/, /pt/)
+  ogTitle: '¿Puede adivinar a tu bias?',
+  ogDescription: 'Piensa en tu idol favorito, responde sí o no y el juego va tachando photocards hasta adivinarlo.',
+  ogNote: 'Piensa en tu idol favorito. Yo pregunto y adivino.',
   language: 'Idioma',
   undo: 'Deshacer',
   restart: 'Reiniciar',
@@ -181,6 +191,9 @@ export type Strings = typeof es;
 const en: Strings = {
   title: 'Guess your bias',
   description: 'Think of your favorite idol, answer a few questions and the game guesses your bias by crossing out photocards.',
+  ogTitle: 'Can it guess your bias?',
+  ogDescription: 'Think of your favorite idol, answer yes or no, and the game crosses out photocards until it guesses who.',
+  ogNote: 'Think of your favorite idol. I ask, then I guess.',
   language: 'Language',
   undo: 'Undo',
   restart: 'Restart',
@@ -321,6 +334,9 @@ const en: Strings = {
 const pt: Strings = {
   title: 'Adivinhe seu bias',
   description: 'Pense no seu idol favorito, responda algumas perguntas e o jogo adivinha seu bias riscando photocards.',
+  ogTitle: 'Consegue adivinhar seu bias?',
+  ogDescription: 'Pense no seu idol favorito, responda sim ou não e o jogo vai riscando photocards até adivinhar.',
+  ogNote: 'Pense no seu idol favorito. Eu pergunto e adivinho.',
   language: 'Idioma',
   undo: 'Desfazer',
   restart: 'Recomeçar',
