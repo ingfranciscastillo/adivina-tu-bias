@@ -1,6 +1,6 @@
 # Posts de lanzamiento
 
-Borradores para copiar y pegar. El juego está en https://ingfranciscastillo.github.io/adivina-tu-bias/ (en los textos va como `[link]`; en TikTok e Instagram ponlo en el perfil).
+Borradores para copiar y pegar. El juego está en https://adivina-tu-bias.vercel.app/ (en los textos va como `[link]`; en TikTok e Instagram ponlo en el perfil).
 Las imágenes y el video salen de `pnpm promo` (quedan en `promo/`).
 
 Datos que se pueden decir tal cual: 1.756 idols de 432 grupos, gratis, en español, sin registrarse.
