@@ -180,7 +180,8 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   };
   const [d0, d1] = years(groups.map((g) => g.debut));
   for (let y = d0; y <= d1; y++) {
-    add(`debut-${y}`, `¿Su grupo debutó antes de ${y}?`,
+    // "en 2020 o antes" y no "antes de 2021": así no hay duda de si el año del medio cuenta
+    add(`debut-${y}`, `¿Su grupo debutó en ${y - 1} o antes?`,
       (i) => (i.groupInfo?.debut ? year(i.groupInfo.debut) < y : null), 'debut');
   }
   for (const [n, from, to] of GENERATIONS) {
