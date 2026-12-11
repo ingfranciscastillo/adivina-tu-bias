@@ -56,11 +56,15 @@ function stageName(label: string, aliases: string[]): { stage: string; fromGiven
   return { stage: alias ?? given[0].toUpperCase() + given.slice(1), fromGiven: true };
 }
 
-/* 1. Grupos: género musical K-pop */
+/* 1. Grupos: género musical K-pop, o girl group / boy band de Corea del Sur (MAMAMOO y MEOVV no tienen la
+   etiqueta K-pop en Wikidata) */
+const KPOP_GROUP = `{ ?g wdt:P136 wd:Q213665 ; wdt:P31/wdt:P279* wd:Q215380 }
+    UNION { VALUES ?gtype { wd:${GIRL_GROUP} wd:${BOY_BAND} } ?g wdt:P31 ?gtype ; wdt:P495 wd:Q884 }`;
 console.log('1/3 Grupos');
 const groupRows = await sparql(`
   SELECT ?g ?en ?mul ?ko ?links ?start ?startPrec ?inception ?inceptionPrec ?disbanded ?disbandedPrec (GROUP_CONCAT(DISTINCT ?type) AS ?types) WHERE {
-    ?g wdt:P136 wd:Q213665 ; wdt:P31/wdt:P279* wd:Q215380 ; wikibase:sitelinks ?links .
+    ${KPOP_GROUP}
+    ?g wikibase:sitelinks ?links .
     OPTIONAL { ?g rdfs:label ?en FILTER(LANG(?en) = "en") }
     OPTIONAL { ?g rdfs:label ?mul FILTER(LANG(?mul) = "mul") }
     OPTIONAL { ?g rdfs:label ?ko FILTER(LANG(?ko) = "ko") }
@@ -86,7 +90,8 @@ for (const r of groupRows) {
 // agencia: el sello coreano vigente
 const labelRows = await sparql(`
   SELECT ?g ?en ?ko WHERE {
-    ?g wdt:P136 wd:Q213665 ; wdt:P31/wdt:P279* wd:Q215380 ; p:P264 ?st .
+    ${KPOP_GROUP}
+    ?g p:P264 ?st .
     ?st ps:P264 ?label . FILTER NOT EXISTS { ?st pq:P582 [] }
     ?label wdt:P17 wd:Q884 .
     OPTIONAL { ?label rdfs:label ?en FILTER(LANG(?en) = "en") }
@@ -101,14 +106,17 @@ for (const r of labelRows) {
 
 /* 2. Integrantes actuales: sin fecha de salida en la membresía */
 console.log('2/3 Integrantes');
-const memberRows = await sparql(`
+// por tandas de grupos ya conocidos: con la unión de las dos reglas de grupo, una sola consulta no termina
+const groupIds = [...wgroups.keys()];
+const memberRows: Row[] = [];
+for (let i = 0; i < groupIds.length; i += 200) memberRows.push(...await sparql(`
   SELECT DISTINCT ?g ?m WHERE {
-    ?g wdt:P136 wd:Q213665 ; wdt:P31/wdt:P279* wd:Q215380 .
-    { ?g p:P527 ?st . ?st ps:P527 ?m . FILTER NOT EXISTS { ?st pq:P582 [] } }
-    UNION
-    { ?m p:P463 ?st . ?st ps:P463 ?g . FILTER NOT EXISTS { ?st pq:P582 [] } }
+    VALUES ?g { ${groupIds.slice(i, i + 200).map((q) => `wd:${q}`).join(' ')} }
+    # desde el grupo hacia la persona: al revés, Wikidata recorre todas las membresías y no termina
+    { ?g p:P527 ?st . ?st ps:P527 ?m . } UNION { ?st ps:P463 ?g . ?m p:P463 ?st . }
+    FILTER NOT EXISTS { ?st pq:P582 [] }
     ?m wdt:P31 wd:Q5 .
-  }`);
+  }`));
 const groupsOf = new Map<string, string[]>();
 for (const r of memberRows) {
   const g = qid(v(r, 'g'));
@@ -117,12 +125,46 @@ for (const r of memberRows) {
   groupsOf.set(m, [...(groupsOf.get(m) ?? []), g]);
 }
 
+/* 2b. Solistas: gente de K-pop con artículos en varias Wikipedias que hoy no está en ningún grupo (IU, o
+   Chuu después de LOONA). Sin quien ya falleció. Entran muchos que
+   no son idols (productores, actores): el juego deja solo a los que tienen fans en Kpopping. */
+const SOLO_MIN_LINKS = 12;
+const soloRows = await sparql(`
+  SELECT DISTINCT ?m WHERE {
+    ?m wdt:P31 wd:Q5 ; wdt:P136 wd:Q213665 ; wikibase:sitelinks ?links .
+    FILTER(?links >= ${SOLO_MIN_LINKS})
+    FILTER NOT EXISTS { ?m wdt:P570 [] }
+  }`);
+const soloCands = soloRows.map((r) => qid(v(r, 'm'))).filter((q) => !groupsOf.has(q));
+// hoy en un grupo de 4 o más que no es del juego (KATSEYE): no es solista. Los dúos y tríos de proyecto
+// (SSAK3 de Rain, Hi Suhyun de Lee Hi) no cuentan
+const bandRows = soloCands.length ? await sparql(`
+  SELECT ?m ?g (COUNT(DISTINCT ?x) AS ?n) WHERE {
+    VALUES ?m { ${soloCands.map((q) => `wd:${q}`).join(' ')} }
+    { ?m p:P463 ?st . ?st ps:P463 ?g } UNION { ?g p:P527 ?st . ?st ps:P527 ?m }
+    FILTER NOT EXISTS { ?st pq:P582 [] }
+    ?g wdt:P31/wdt:P279* wd:Q215380 ; wdt:P527 ?x .
+  } GROUP BY ?m ?g`) : [];
+const inBand = new Set(bandRows.filter((r) => Number(v(r, 'n')) >= 4).map((r) => qid(v(r, 'm'))));
+const soloists = new Set(soloCands.filter((q) => !inBand.has(q)));
+// los grupos de los que salieron
+const pastRows = soloists.size ? await sparql(`
+  SELECT DISTINCT ?g ?m WHERE {
+    VALUES ?m { ${[...soloists].map((q) => `wd:${q}`).join(' ')} }
+    { ?g p:P527 ?st . ?st ps:P527 ?m ; pq:P582 [] . } UNION { ?m p:P463 ?st . ?st ps:P463 ?g ; pq:P582 [] . }
+  }`) : [];
+const pastOf = new Map<string, string[]>();
+for (const r of pastRows) {
+  const m = qid(v(r, 'm'));
+  pastOf.set(m, [...new Set([...(pastOf.get(m) ?? []), qid(v(r, 'g'))])]);
+}
+
 interface WIdol {
   q: string; stage: string; hangul: string | null; birthName: string | null; birth: string | null;
   gender: string | null; nationality: string[]; birthCountry: string | null; occupations: string[]; links: number;
 }
 const widols = new Map<string, WIdol>();
-const memberIds = [...groupsOf.keys()];
+const memberIds = [...groupsOf.keys(), ...soloists];
 for (let i = 0; i < memberIds.length; i += 400) {
   const rows = await sparql(`
     SELECT ?m ?en ?mul ?ko ?links ?birth ?birthPrec (SAMPLE(?bn) AS ?birthName) (SAMPLE(?sex) AS ?gender)
@@ -191,6 +233,7 @@ const liveGroups = [...new Set(kept.flatMap((w) => groupsOf.get(w.q) ?? []))]
   .sort((a, b) => b.links - a.links);
 
 let newGroups = 0;
+const addedGroups = new Set<string>();
 for (const w of liveGroups) {
   const members = kept.filter((m) => groupsOf.get(m.q)?.includes(w.q));
   const sexes = new Set(members.map((m) => m.gender));
@@ -211,6 +254,7 @@ for (const w of liveGroups) {
   };
   data.groups.push(g);
   groupByQ.set(w.q, g);
+  addedGroups.add(g.id);
   newGroups++;
 }
 
@@ -223,6 +267,19 @@ for (const w of kept.sort((a, b) => b.links - a.links)) {
   const existing = idolByQ.get(w.q);
   if (existing) {
     existing.links = w.links;
+    // era solista y entró a un grupo (o su grupo recién entró al juego)
+    if (!existing.group) {
+      existing.group = gs[0].id;
+      existing.pastGroups = existing.pastGroups?.filter((id) => !gs.some((g) => g.id === id));
+      if (!existing.pastGroups?.length) delete existing.pastGroups;
+      existing.solo = null;
+      existing.subunit = null;
+    }
+    // su grupo más conocido recién entró al juego (MAMAMOO, que estaba solo como MAMAMOO+): pasa a ser el principal
+    if (addedGroups.has(gs[0].id) && existing.group !== gs[0].id && gs.some((g) => g.id === existing.group)) {
+      existing.otherGroups = [...new Set([existing.group!, ...(existing.otherGroups ?? [])])].filter((id) => id !== gs[0].id);
+      existing.group = gs[0].id;
+    }
     const others = gs.map((g) => g.id).filter((id) => id !== existing.group);
     if (others.length && !existing.otherGroups) existing.otherGroups = others;
     existing.hangul ??= w.hangul ?? undefined;
@@ -245,12 +302,41 @@ for (const w of kept.sort((a, b) => b.links - a.links)) {
   newIdols++;
 }
 
+// solistas que ya no cumplen (entraron a un grupo de otro género, o fallecieron): fuera, si los agregó este script
+const notSolo = data.idols.filter((i) => !i.group && i.wikidata && !soloists.has(i.wikidata) && !i.photoPick && i.color === null);
+for (const i of notSolo) data.idols.splice(data.idols.indexOf(i), 1);
+let newSolo = 0;
+for (const w of kept.filter((k) => soloists.has(k.q)).sort((a, b) => b.links - a.links)) {
+  const past = (pastOf.get(w.q) ?? []).map((q) => groupByQ.get(q)?.id).filter((id): id is string => Boolean(id));
+  const existing = idolByQ.get(w.q);
+  if (existing) {
+    // dejó su grupo: pasa a solista
+    if (existing.group && !existing.pastGroups) {
+      existing.pastGroups = [...new Set([existing.group, ...past])];
+      existing.group = null;
+      existing.otherGroups = undefined;
+    }
+    existing.links = w.links;
+    continue;
+  }
+  const idol: IdolRecord = {
+    id: unique(slug(w.stage) || w.q.toLowerCase(), usedIdolIds, w.q.toLowerCase()),
+    wikidata: w.q, stage: w.stage, hangul: w.hangul ?? undefined, birthName: w.birthName ?? undefined,
+    group: null, pastGroups: past.length ? past : undefined,
+    birth: w.birth, nationality: w.nationality.length ? w.nationality : null, birthCountry: w.birthCountry,
+    heightCm: null, color: null, subunit: false, solo: true, links: w.links, photo: null,
+  };
+  data.idols.push(idol);
+  idolByQ.set(w.q, idol);
+  newSolo++;
+}
+
 // los que ya no figuran como integrantes actuales: se avisan, no se borran
 const current = new Set(kept.map((w) => w.q));
-const gone = data.idols.filter((i) => i.wikidata && !current.has(i.wikidata));
+const gone = data.idols.filter((i) => i.wikidata && i.group && !current.has(i.wikidata));
 
 console.log(`\n${liveGroups.length} grupos y ${kept.length} idols en Wikidata.`);
-console.log(`Nuevos: ${newGroups} grupos, ${newIdols} idols.`);
+console.log(`Nuevos: ${newGroups} grupos, ${newIdols} idols, ${newSolo} solistas (el juego usa los que tienen perfil en Kpopping).`);
 console.log(`Descartados (ni ocupación musical ni país con escena idol): ${dropped.length}${dropped.length ? ` (${dropped.slice(0, 40).map((w) => w.stage).join(', ')}${dropped.length > 40 ? '…' : ''})` : ''}`);
 if (gone.length) console.log(`Ya no figuran como integrantes actuales (revisar a mano): ${gone.map((i) => i.id).join(', ')}`);
 if (dry) console.log('\n--dry: no se escribió nada.');

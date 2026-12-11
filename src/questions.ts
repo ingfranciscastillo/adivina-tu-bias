@@ -5,6 +5,7 @@ import type {
   Answerable, Dataset, Group, Idol, IdolRecord, KpoppingFile, PositionClaim, PositionsFile, Question, TraitsFile, UnitsFile,
 } from './types.ts';
 import { STRINGS, type Lang } from './i18n.ts';
+import { playable } from './playable.ts';
 
 // Qué tan probable es que alguien piense en este idol antes de responder nada: los más conocidos primero.
 // Sin Kpopping, se estima con los artículos de Wikipedia sobre el grupo y sobre el idol (en todos los idiomas).
@@ -54,7 +55,8 @@ export function prepare(
     if (prev) dupes.add(key(doc(prev) >= doc(i) ? i : prev));
     if (!prev || doc(i) > doc(prev)) best.set(k, i);
   }
-  const records = data.idols.filter((i) => !dupes.has(key(i)));
+  const inGame = new Set(playable(data, kpopping));
+  const records = data.idols.filter((i) => !dupes.has(key(i)) && inGame.has(i));
   const linked = records.filter((i) => kp(i));
   const wiki = (i: typeof records[number]) => wikiPrior((i.group && groups.get(i.group)?.links) || 0, i.links);
   const scale = linked.length
@@ -71,6 +73,11 @@ export function prepare(
     const group = (i.group && groups.get(i.group)) || null;
     return {
       ...i,
+      stage: p?.stage ?? i.stage,
+      aliases: p?.names ?? [],
+      formerGroup: i.group ? null : (i.pastGroups ?? []).map((id) => groups.get(id)).filter((g) => g !== undefined)
+        .sort((a, b) => (b.links ?? 0) - (a.links ?? 0))[0]?.name ?? null,
+      solo: i.group ? i.solo : true,
       birth: plausible(i.birth) ?? plausible(p?.birth) ?? null,
       heightCm: i.heightCm ?? p?.heightCm ?? null,
       groupInfo: group,
@@ -308,8 +315,9 @@ export function buildQuestions(idols: Idol[], groups: Group[], lang: Lang = 'es'
     if (i.subunit === false || i.units || (i.links ?? 0) >= 10) return false;
     return null;
   });
+  add('soloist', T.soloist, (i) => !i.group);
   add('prev-group', T.prevGroup, (i) => {
-    if (earlier(i)) return true;
+    if (earlier(i) || i.pastGroups?.length) return true;
     return (i.links ?? 0) >= 10 ? false : null;
   });
   add('solo', T.solo, (i) => i.solo);

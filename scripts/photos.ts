@@ -18,7 +18,8 @@ import { readFile, writeFile, mkdir, stat, unlink } from 'node:fs/promises';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import type { Group, IdolRecord, Photo, PhotoPick } from '../src/types.ts';
+import type { Group, IdolRecord, KpoppingFile, Photo, PhotoPick } from '../src/types.ts';
+import { playable } from '../src/playable.ts';
 import { ROOT, getJson, politeFetch, qid, readData, sleep, sparql, writeData } from './wikidata.ts';
 
 const PHOTOS = new URL('public/photos/', ROOT);
@@ -326,7 +327,10 @@ async function contactSheet(withPhoto: IdolRecord[], name: string): Promise<stri
 const data = await readData();
 await mkdir(PHOTOS, { recursive: true });
 await mkdir(CACHE, { recursive: true });
-const targets = data.idols.filter((i) => !only || only.includes(i.id));
+// solo los que están en el juego: los solistas sin fans en Kpopping (productores, actores) no necesitan foto
+const kpopping = JSON.parse(await readFile(new URL('public/data/kpopping.json', ROOT), 'utf8').catch(() => 'null')) as KpoppingFile | null;
+const inGame = new Set(playable(data, kpopping));
+const targets = data.idols.filter((i) => inGame.has(i) && (!only || only.includes(i.id)));
 
 console.log('1/4 IDs de Wikidata');
 await resolveIds(data.groups, targets);

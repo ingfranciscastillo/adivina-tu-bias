@@ -88,7 +88,7 @@ const groupName = new Map(data.groups.map((g) => [g.id, norm(g.name)]));
 // Kpopping no guarda IDs de Wikidata: se cruza por cumpleaños + nombre, o por nombre dentro del grupo
 function match(i: IdolRecord): Row | null {
   const ours = new Set([i.stage, i.hangul, i.birthName].map(norm).filter(Boolean));
-  const group = (i.group && groupName.get(i.group)) || '';
+  const group = groupName.get(i.group ?? i.pastGroups?.[0] ?? '') ?? '';
   let cands = i.birth ? (byBirth.get(i.birth.slice(0, 10)) ?? []).filter((r) => fits(ours, namesOf(r))) : [];
   if (cands.length > 1) cands = cands.filter((r) => groupsOf(r).has(group));
   if (cands.length === 1) return cands[0];
@@ -153,6 +153,16 @@ const region = (home: string) => REGIONS.find(([, re]) => re.test(home))?.[0];
 const BLOOD = new Set(['A', 'B', 'O', 'AB']);
 function profile(i: IdolRecord, r: Row): KpoppingIdol {
   const p: KpoppingIdol = { url: `https://kpopping.com/profiles/idol/${r.slug}`, bias: Number(r.bias_count) || 0 };
+  // Wikidata a veces lo nombra con su nombre completo ("Kim Hyunjin"); los fans lo conocen por el artístico,
+  // y a los solistas los nombramos como Kpopping ("Lee Soo-man" no es "Sooman")
+  if (r.stage_name && (norm(i.stage) === norm(r.full_name) || !i.group) && norm(r.stage_name) !== norm(i.stage)) {
+    p.stage = r.stage_name.trim();
+  }
+  // otros nombres por los que lo buscan ("Olivia Hye"); sin los que ya tenemos
+  const ours = new Set([i.stage, i.birthName, p.stage].map(norm));
+  const names = [r.stage_name, ...(r.other_names ?? '').split(/[,/;]/)].map((n) => (n ?? '').trim())
+    .filter((n) => n && /\p{L}/u.test(n) && !ours.has(norm(n)));
+  if (names.length) p.names = [...new Set(names)];
   const rs = roles(r, (i.group && groupName.get(i.group)) || '');
   if (rs) p.roles = rs;
   if (/^\d{4}-\d{2}-\d{2}/.test(r.birthdate ?? '')) p.birth = r.birthdate!.slice(0, 10);

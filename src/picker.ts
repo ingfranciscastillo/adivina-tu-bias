@@ -6,6 +6,8 @@
 import type { Idol } from './types.ts';
 
 const MAX = 8;
+// escribir el nombre de un grupo muestra a todo el grupo, aunque pase de 8 (LOONA tiene 11 en el juego)
+const MAX_GROUP = 24;
 
 const norm = (s: string): string =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -32,7 +34,8 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
   notFound: string): Picker {
   const entries: Entry[] = idols.map((idol) => {
     const stage = norm(idol.stage);
-    const group = norm(idol.groupInfo?.name ?? '');
+    // a los solistas también se los encuentra por su grupo anterior ("loona" muestra a Chuu)
+    const group = norm(idol.groupInfo?.name ?? idol.formerGroup ?? '');
     return {
       idol,
       label: pickerLabel(idol),
@@ -40,7 +43,8 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
       group,
       hangul: (idol.hangul ?? '').replace(/\s+/g, ''),
       fame: 8 * Math.log2(1 + (idol.links ?? 0)) + 3 * Math.log2(1 + idol.prior),
-      words: `${stage} ${norm(idol.birthName ?? '')} ${group}`.split(' ').filter(Boolean),
+      // también el nombre pegado ("gowon" encuentra a "Go Won") y los otros nombres de Kpopping ("Olivia Hye")
+      words: [stage, stage.replace(/ /g, ''), norm(idol.birthName ?? ''), group, ...idol.aliases.map(norm)].join(' ').split(' ').filter(Boolean),
     };
   });
   const byLabel = new Map(entries.map((e) => [norm(e.label), e.idol]));
@@ -69,7 +73,8 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
       if (e.group && q.startsWith(e.group)) score += 8;
       scored.push([score + e.fame, e]);
     }
-    return scored.sort((a, b) => b[0] - a[0] || a[1].idol.stage.localeCompare(b[1].idol.stage)).slice(0, MAX).map(([, e]) => e);
+    const max = entries.some((e) => e.group === q) ? MAX_GROUP : MAX;
+    return scored.sort((a, b) => b[0] - a[0] || a[1].idol.stage.localeCompare(b[1].idol.stage)).slice(0, max).map(([, e]) => e);
   }
 
   function setActive(n: number): void {

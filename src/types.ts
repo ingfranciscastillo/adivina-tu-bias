@@ -58,8 +58,11 @@ export interface IdolRecord {
   hangul?: string;
   birthName?: string;
   // grupo principal (el más conocido); otherGroups: subunidades y otros grupos en los que está hoy
+  // null = solista: no está hoy en ningún grupo (IU, o Chuu después de LOONA)
   group: string | null;
   otherGroups?: string[];
+  // grupos de los que salió; solo los que están en el juego
+  pastGroups?: string[];
   birth: string | null;
   nationality: CountryCode[] | null;
   birthCountry: CountryCode | null;
@@ -139,6 +142,10 @@ export interface KpoppingIdol {
   military?: 'served' | 'serving';
   // cuántos usuarios de Kpopping lo tienen de bias
   bias: number;
+  // nombre artístico, solo cuando el nuestro es su nombre completo ("Kim Hyunjin" → "HyunJin")
+  stage?: string;
+  // otros nombres por los que lo buscan los fans ("Olivia Hye")
+  names?: string[];
 }
 
 export interface KpoppingGroup {
@@ -170,6 +177,10 @@ export interface PositionsFile {
 
 export interface Idol extends IdolRecord {
   groupInfo: Group | null;
+  // otros nombres para el buscador
+  aliases: string[];
+  /** nombre del grupo anterior más conocido de un solista (Chuu: Loona) */
+  formerGroup: string | null;
   // del idol (Kpopping) o, si no se sabe, de su grupo; los grupos mixtos no dicen nada
   gender: 'f' | 'm' | null;
   // tipo MBTI de cuatro letras, p. ej. 'ENFP'

@@ -423,7 +423,7 @@ function guess(idol: Idol): void {
   fillPositions($('#reveal-positions'), idol);
   $('#reveal-kicker').textContent = T.guessKicker;
   $('#reveal-name').textContent = idol.stage;
-  $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? T.ofGroup(idol.groupInfo.name) : null].filter(Boolean).join(', ');
+  $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? T.ofGroup(idol.groupInfo.name) : T.soloistOf(idol.formerGroup)].filter(Boolean).join(', ');
   $('#reveal-ask').hidden = false;
   $('#reveal-done').hidden = true;
   $('#share-status').textContent = '';
@@ -528,6 +528,8 @@ function keepTrying(): void {
 }
 
 const SAID: Record<AnswerKey, string> = T.answers;
+
+// el grupo del que salió un solista, el más conocido si fueron varios
 const asBool = (a: AnswerKey): boolean | null => (a === 'si' || a === 'prob' ? true : a === 'no' || a === 'probno' ? false : null);
 
 // muestra quién era y las respuestas que no coinciden con los datos del juego
