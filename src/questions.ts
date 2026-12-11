@@ -16,6 +16,12 @@ const wikiPrior = (groupLinks = 0, idolLinks = 0) => (5 + groupLinks) * Math.sqr
 // Con Kpopping, cuántos fans lo eligieron de bias (suavizado para que los menos conocidos no queden en cero),
 // promediado con lo de Wikipedia
 const biasPrior = (bias: number) => (1 + bias) ** 0.6;
+// una fecha de nacimiento imposible (Wikidata dice 2189 para Daewang) se trata como desconocida:
+// si no, arma decenas de preguntas de año que solo separan a ese idol
+const plausible = (birth: string | null | undefined) => {
+  const y = birth ? Number(birth.slice(0, 4)) : NaN;
+  return y >= 1940 && y <= new Date().getFullYear() - 10 ? birth! : null;
+};
 // tocar un instrumento en la banda también responde "¿toca algún instrumento?"
 const PLAYS = /guitar|drum|bass|keyboard|piano/;
 
@@ -69,7 +75,7 @@ export function prepare(
     const group = (i.group && groups.get(i.group)) || null;
     return {
       ...i,
-      birth: i.birth ?? p?.birth ?? null,
+      birth: plausible(i.birth) ?? plausible(p?.birth) ?? null,
       heightCm: i.heightCm ?? p?.heightCm ?? null,
       groupInfo: group,
       gender: p?.gender ?? group?.gender ?? null,
