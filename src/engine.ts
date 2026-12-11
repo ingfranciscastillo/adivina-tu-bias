@@ -13,7 +13,9 @@ export const ANSWERS: Record<AnswerKey, readonly [number, number]> = {
 };
 
 const ALIVE_RATIO = 0.1; // por debajo de 10 % del mejor peso, la photocard se tacha
-const GUESS_SHARE = 0.8;
+// adivina cuando la carta líder reúne la mitad de la probabilidad: con fans que no saben todo,
+// esperar al 80 % solo suma preguntas y no acierta más
+const GUESS_SHARE = 0.5;
 const MAX_TURNS = 25;
 // cartas equivocadas antes de rendirse y preguntar quién era; sin tope, pasadas las 25 preguntas
 // mostraría una carta tras otra sin fin
@@ -214,7 +216,7 @@ export class Game {
       if (pt <= 0 || pf <= 0) return;
       // las preguntas de una misma familia (años, agencia…) pierden puntos si ya salió una
       const fam = q.family ? famCount.get(q.family) ?? 0 : 0;
-      const score = (Math.min(pt, pf) / (pt + pf)) * ((pt + pf) / t) * 0.5 ** fam * q.flavor;
+      const score = (Math.min(pt, pf) / (pt + pf)) * ((pt + pf) / t) * 0.5 ** fam * q.known;
       if (score > 1e-4) cands.push({ q, score });
     });
     if (!cands.length) return null;

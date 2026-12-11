@@ -200,8 +200,9 @@ export interface Question {
   text: string;
   test: (idol: Idol) => Answerable;
   family: string | null;
-  // ventaja al elegir: las preguntas sobre su vida y carrera se sienten más a "adivinar" que las fechas
-  flavor: number;
+  // qué tan probable es que un fan sepa la respuesta (0–1): pesa al elegir la siguiente pregunta,
+  // porque un "No sé" o una respuesta al azar es un turno perdido
+  known: number;
 }
 
 export type AnswerKey = 'si' | 'prob' | 'nose' | 'probno' | 'no';

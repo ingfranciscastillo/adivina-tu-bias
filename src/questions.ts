@@ -173,11 +173,24 @@ function zodiacIndex(birth: string): number {
 }
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
+// Qué tan seguido un fan normal sabe la respuesta. Lo que se ve en el escenario o en el perfil del grupo
+// (chico o chica, cuántos son, posición, de dónde es) casi todos lo saben; dónde estudió, si toca un
+// instrumento o cuánto mide, pocos. Las raras quedan para desempatar al final.
+const KNOWN: [RegExp, number][] = [
+  [/^(girl|group-|nat-|maknae|leader|solo|foreign|active|married)/, 1],
+  [/^(rapper|main-rapper|vocal|main-vocal|dancer|main-dancer|visual|oldest|military|actor|big4|company-|subunit)/, 0.85],
+  [/^(debut-|gen-|born-\d)/, 0.8],
+  [/^(music-win|wins-|born-h1|born-q|born-m|center|sibling|born-abroad|stage-name)/, 0.55],
+  [/^(zodiac-|presenter|from-seoul|from-busan)/, 0.4],
+  [/^(model|writer|mbti-|from-|tall-)/, 0.3],
+  [/^(instrument|sopa|hanlim|university)/, 0.15],
+];
+const known = (id: string) => KNOWN.find(([re]) => re.test(id))?.[1] ?? 0.5;
+
 export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   const qs: Question[] = [];
-  let flavor = 1;
   const add = (id: string, text: string, test: Question['test'], family: string | null = null) =>
-    qs.push({ id, text, test, family, flavor });
+    qs.push({ id, text, test, family, known: known(id) });
 
   // Sin preguntas por nombre de grupo ni de agencias chicas: "¿Está en STAYC?" es hacer trampa.
   // Solo rasgos que un fan conoce de su bias sin nombrarlo.
@@ -275,7 +288,6 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('military', '¿Ya hizo el servicio militar o lo está haciendo?', (i) => i.military);
 
   // su grupo
-  flavor = 1.6;
   add('group-big', '¿Su grupo es grande, de 7 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 7 : null), 'size');
   add('group-huge', '¿Su grupo es enorme, de 12 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 12 : null), 'size');
   add('group-small', '¿Su grupo es chico, de 4 integrantes o menos?', (i) => (i.groupSize ? i.groupSize <= 4 : null), 'size');
@@ -325,8 +337,7 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   add('hanlim', '¿Estudió en Hanlim, la escuela de artes?', (i) =>
     i.traits.schools ? i.traits.schools.some((s) => /Hanlim/i.test(s)) : null, 'school');
   add('university', '¿Fue a la universidad?', (i) => i.traits.university ?? null);
-  // el MBTI es tema de conversación entre fans, pero no todos lo saben: cada letra por separado y sin prioridad
-  flavor = 0.7;
+  // el MBTI es tema de conversación entre fans, pero no todos lo saben: cada letra por separado
   const MBTI: [number, string, string][] = [
     [0, 'E', '¿Su MBTI es extrovertido, con E?'],
     [1, 'N', '¿Su MBTI es intuitivo, con N?'],
