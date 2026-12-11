@@ -686,9 +686,9 @@ async function shareResult(): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = file ? 'Descargué la imagen y copié el texto. Pégalo junto a la imagen.' : 'Copié el texto. Pégalo donde quieras.';
+    status.textContent = file ? 'Imagen descargada y texto copiado.' : 'Texto copiado.';
   } catch {
-    status.textContent = file ? `Descargué la imagen. Texto para acompañarla: ${text}` : `Texto: ${text}`;
+    status.textContent = file ? `Imagen descargada. Texto para acompañarla: ${text}` : text;
   }
 }
 
