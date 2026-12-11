@@ -31,6 +31,7 @@ interface Snapshot {
   log: LogEntry[];
   current: Question | null;
   turns: number;
+  contra: Int16Array<ArrayBuffer>;
 }
 
 export interface Status {
@@ -95,6 +96,8 @@ export class Game {
   private readonly index = new Map<string, number>();
   private readonly qIndex = new Map<string, number>();
   w: Float64Array<ArrayBuffer> = new Float64Array(0);
+  // cuántas respuestas firmes ("Sí" o "No") contradice cada idol
+  contra: Int16Array<ArrayBuffer> = new Int16Array(0);
   asked = new Set<string>();
   rejected = new Set<string>();
   history: Snapshot[] = [];
@@ -121,6 +124,7 @@ export class Game {
 
   reset(): void {
     this.w = Float64Array.from(this.idols, (i) => i.prior);
+    this.contra = new Int16Array(this.idols.length);
     this.normalize();
     this.asked = new Set();
     this.rejected = new Set();
@@ -138,6 +142,7 @@ export class Game {
       log: [...this.log],
       current: this.current,
       turns: this.turns,
+      contra: this.contra.slice(),
     });
   }
 
@@ -150,6 +155,7 @@ export class Game {
     this.log = s.log;
     this.current = s.current;
     this.turns = s.turns;
+    this.contra = s.contra;
     return true;
   }
 
@@ -188,10 +194,16 @@ export class Game {
       const f = this.questions[this.qIndex.get(id) ?? -1]?.family;
       if (f) famCount.set(f, (famCount.get(f) ?? 0) + 1);
     }
+    const fits = this.bestFits();
+    // las preguntas cuya respuesta ya se deduce se saltan mientras quede alguna que separe a los que
+    // mejor calzan. Si no queda ninguna, se usan igual: si hubo una respuesta equivocada, son las
+    // que permiten corregirla.
+    const open = this.questions.some((q, k) => !this.asked.has(q.id) && !this.settled(this.table[k], fits));
     const cands: { q: Question; score: number }[] = [];
     this.questions.forEach((q, k) => {
       if (this.asked.has(q.id)) return;
       const col = this.table[k];
+      if (open && this.settled(col, fits)) return;
       let pt = 0;
       let pf = 0;
       for (const n of active) {
@@ -235,6 +247,8 @@ export class Game {
       for (let n = 0; n < this.w.length; n++) {
         const v = col[n];
         this.w[n] *= v < 0 ? ifUnknown : v ? ifTrue : ifFalse;
+        // una respuesta firme contraria al dato cuenta como contradicción
+        if ((key === 'si' && v === 0) || (key === 'no' && v === 1)) this.contra[n]++;
       }
       this.normalize();
     }
@@ -242,6 +256,33 @@ export class Game {
     this.log.push({ q: q.id, a: key });
     this.turns++;
     this.current = null;
+  }
+
+  // los idols que menos respuestas firmes contradicen (sin los ya descartados): con respuestas
+  // sin errores, los que calzan con todo; si hubo un error, los que calzan con todo menos eso
+  private bestFits(): number[] {
+    let min = Infinity;
+    for (let n = 0; n < this.idols.length; n++) {
+      if (this.w[n] > 0 && !this.rejected.has(this.idols[n].id) && this.contra[n] < min) min = this.contra[n];
+    }
+    const out: number[] = [];
+    for (let n = 0; n < this.idols.length; n++) {
+      if (this.w[n] > 0 && this.contra[n] === min && !this.rejected.has(this.idols[n].id)) out.push(n);
+    }
+    return out;
+  }
+
+  // la respuesta ya se deduce: todos los que mejor calzan responderían lo mismo.
+  // P. ej., tras "Sí" a "¿nació en 2004 o antes?", "¿nació en 2008 o antes?" no enseña nada.
+  private settled(col: Int8Array, fits: number[]): boolean {
+    let yes = false;
+    let no = false;
+    for (const n of fits) {
+      if (col[n] === 1) yes = true;
+      else if (col[n] === 0) no = true;
+      if (yes && no) return false;
+    }
+    return true;
   }
 
   reject(id: string): void {
