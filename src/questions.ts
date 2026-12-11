@@ -2,7 +2,7 @@
 // Cada pregunta devuelve true, false o null (dato desconocido: no descarta a nadie).
 
 import type {
-  Answerable, Dataset, Group, Idol, KpoppingFile, PositionClaim, PositionsFile, Question, TraitsFile, UnitsFile,
+  Answerable, Dataset, Group, Idol, IdolRecord, KpoppingFile, PositionClaim, PositionsFile, Question, TraitsFile, UnitsFile,
 } from './types.ts';
 
 const regionName = new Intl.DisplayNames(['es'], { type: 'region' });
@@ -13,7 +13,8 @@ const country = (code: string) => {
 // Qué tan probable es que alguien piense en este idol antes de responder nada: los más conocidos primero.
 // Sin Kpopping, se estima con los artículos de Wikipedia sobre el grupo y sobre el idol (en todos los idiomas).
 const wikiPrior = (groupLinks = 0, idolLinks = 0) => (5 + groupLinks) * Math.sqrt(5 + idolLinks);
-// Con Kpopping, cuántos fans lo eligieron de bias; suavizado para que los menos conocidos no queden en cero
+// Con Kpopping, cuántos fans lo eligieron de bias (suavizado para que los menos conocidos no queden en cero),
+// promediado con lo de Wikipedia
 const biasPrior = (bias: number) => (1 + bias) ** 0.6;
 // tocar un instrumento en la banda también responde "¿toca algún instrumento?"
 const PLAYS = /guitar|drum|bass|keyboard|piano/;
@@ -39,6 +40,18 @@ export function prepare(
   };
   // Kpopping cuenta fans de los idols que tiene; a los demás se les estima en la misma escala desde Wikipedia
   const dupes = new Set(kpopping?.duplicates ?? []);
+  // Wikidata a veces tiene dos fichas para la misma persona (Ayaka de NiziU): mismo grupo, cumpleaños y
+  // nombre. Queda la más documentada (con Kpopping, foto y más artículos)
+  const same = (i: IdolRecord) => i.group && i.birth && `${i.group}|${i.birth}|${(i.hangul ?? i.stage).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}`;
+  const doc = (i: IdolRecord) => (kp(i) ? 100 : 0) + (i.photo ? 10 : 0) + (i.links ?? 0);
+  const best = new Map<string, IdolRecord>();
+  for (const i of data.idols) {
+    const k = same(i);
+    if (!k || dupes.has(key(i))) continue;
+    const prev = best.get(k);
+    if (prev) dupes.add(key(doc(prev) >= doc(i) ? i : prev));
+    if (!prev || doc(i) > doc(prev)) best.set(k, i);
+  }
   const records = data.idols.filter((i) => !dupes.has(key(i)));
   const linked = records.filter((i) => kp(i));
   const wiki = (i: typeof records[number]) => wikiPrior((i.group && groups.get(i.group)?.links) || 0, i.links);
@@ -74,7 +87,9 @@ export function prepare(
       units: unitsOf(i.wikidata, group?.wikidata),
       groupSize: null,
       foreign: null,
-      prior: p ? biasPrior(p.bias) : wiki(i) * scale,
+      // los votos de Kpopping se atrasan con los más famosos (BTS Jimin tiene menos que JUST B Jimin):
+      // se combinan con Wikipedia, que pesa la fama del grupo y la del idol
+      prior: p ? Math.sqrt(biasPrior(p.bias) * wiki(i) * scale) : wiki(i) * scale,
       maknae: null,
       oldest: null,
     };
