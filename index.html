@@ -20,16 +20,17 @@
 </head>
 <body class="is-inicio">
 <header class="top">
-  <a class="logo" href="./">Adivina tu bias</a>
-  <nav class="tools" aria-label="Partida">
-    <button class="link" id="btn-undo" type="button" hidden>Deshacer</button>
-    <button class="link" id="btn-restart" type="button" hidden>Reiniciar</button>
-    <button class="link" id="btn-credits" type="button">Créditos</button>
+  <a class="logo" href="./" data-i18n="title">Adivina tu bias</a>
+  <nav class="tools" aria-label="Partida" data-i18n-label="game">
+    <button class="link" id="btn-undo" type="button" hidden data-i18n="undo">Deshacer</button>
+    <button class="link" id="btn-restart" type="button" hidden data-i18n="restart">Reiniciar</button>
+    <button class="link" id="btn-credits" type="button" data-i18n="credits">Créditos</button>
+    <select class="link lang" id="lang" aria-label="Idioma" data-i18n-label="language"></select>
   </nav>
 </header>
 
 <main class="stage">
-  <section class="binder-wrap" aria-label="Binder de photocards">
+  <section class="binder-wrap" aria-label="Binder de photocards" data-i18n-label="binder">
     <span class="tape tape-a" aria-hidden="true"></span>
     <div class="binder">
       <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -39,14 +40,14 @@
 
   <section class="side">
     <div class="panel" id="p-inicio">
-      <div class="strip"><h1>¿Quién es tu bias?</h1></div>
+      <div class="strip"><h1 data-i18n="introTitle">¿Quién es tu bias?</h1></div>
       <div class="sheet" id="intro-note">
         <span class="holes" aria-hidden="true"><span></span><span></span><span></span></span>
-        <p>Piensa en tu idol favorito.</p>
-        <p>Yo pregunto, tú respondes, y voy tachando photocards hasta dar con tu bias.</p>
-        <p class="stamp" id="stamp" title="En este navegador" hidden><b id="stamp-n">0</b> <span id="stamp-label">bias adivinados</span></p>
+        <p data-i18n="intro1">Piensa en tu idol favorito.</p>
+        <p data-i18n="intro2">Yo pregunto, tú respondes, y voy tachando photocards hasta dar con tu bias.</p>
+        <p class="stamp" id="stamp" title="En este navegador" data-i18n-title="inThisBrowser" hidden><b id="stamp-n">0</b> <span id="stamp-label">bias adivinados</span></p>
       </div>
-      <button class="sticker big" id="btn-start" type="button" style="--c: #7CE0B8; --r: -3deg">Empezar</button>
+      <button class="sticker big" id="btn-start" type="button" style="--c: #7CE0B8; --r: -3deg" data-i18n="start">Empezar</button>
     </div>
 
     <div class="panel" id="p-juego" hidden>
@@ -56,12 +57,12 @@
           <span class="hand red" id="q-num">Pregunta 1</span>
         </div>
         <h2 id="q-text" aria-live="polite"></h2>
-        <div class="answers" role="group" aria-label="Tu respuesta">
-          <button class="sticker" type="button" data-a="si" style="--c: #7CE0B8; --r: -3deg">Sí</button>
-          <button class="sticker" type="button" data-a="prob" style="--c: #C9F2DF; --r: 2deg">Probablemente</button>
-          <button class="sticker" type="button" data-a="nose" style="--c: #FFE14D; --r: -1deg">No sé</button>
-          <button class="sticker" type="button" data-a="probno" style="--c: #FFD6E1; --r: 2.5deg">Probablemente no</button>
-          <button class="sticker" type="button" data-a="no" style="--c: #FFB4C8; --r: -2deg">No</button>
+        <div class="answers" role="group" aria-label="Tu respuesta" data-i18n-label="yourAnswer">
+          <button class="sticker" type="button" data-a="si" style="--c: #7CE0B8; --r: -3deg" data-i18n="answers.si">Sí</button>
+          <button class="sticker" type="button" data-a="prob" style="--c: #C9F2DF; --r: 2deg" data-i18n="answers.prob">Probablemente</button>
+          <button class="sticker" type="button" data-a="nose" style="--c: #FFE14D; --r: -1deg" data-i18n="answers.nose">No sé</button>
+          <button class="sticker" type="button" data-a="probno" style="--c: #FFD6E1; --r: 2.5deg" data-i18n="answers.probno">Probablemente no</button>
+          <button class="sticker" type="button" data-a="no" style="--c: #FFB4C8; --r: -2deg" data-i18n="answers.no">No</button>
         </div>
       </div>
     </div>
@@ -70,14 +71,14 @@
       <div class="strip"><h2 class="strip-title" id="fallo-title">Me rindo</h2></div>
       <p class="hand" id="fallo-hand">Tu bias me ganó. ¿Quién era?</p>
       <form class="qcard" id="form-who" novalidate>
-        <label for="who">Tu bias</label>
+        <label for="who" data-i18n="yourBias">Tu bias</label>
         <div class="picker">
-          <input id="who" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="who-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Escribe su nombre o su grupo">
-          <ul id="who-list" role="listbox" aria-label="Sugerencias" hidden></ul>
+          <input id="who" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="who-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Escribe su nombre o su grupo" data-i18n-placeholder="searchPlaceholder">
+          <ul id="who-list" role="listbox" aria-label="Sugerencias" data-i18n-label="suggestions" hidden></ul>
         </div>
         <div class="answers" id="who-actions">
-          <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg">Es este</button>
-          <button class="sticker" type="button" id="btn-keep" style="--c: #FFE14D; --r: 1.5deg" hidden>Mejor sigue preguntando</button>
+          <button class="sticker" type="submit" style="--c: #C9B8FF; --r: -2deg" data-i18n="itsThisOne">Es este</button>
+          <button class="sticker" type="button" id="btn-keep" style="--c: #FFE14D; --r: 1.5deg" hidden data-i18n="keepAsking">Mejor sigue preguntando</button>
         </div>
         <p class="note" id="who-status" role="status"></p>
         <div class="who-result" id="who-result" hidden>
@@ -90,13 +91,13 @@
           </div>
         </div>
       </form>
-      <button class="sticker" id="btn-again-fallo" type="button" style="--c: #7CE0B8; --r: 2deg">Jugar otra vez</button>
+      <button class="sticker" id="btn-again-fallo" type="button" style="--c: #7CE0B8; --r: 2deg" data-i18n="playAgain">Jugar otra vez</button>
     </div>
 
     <div class="panel" id="p-error" hidden>
-      <div class="strip"><h2 class="strip-title">No cargaron las photocards</h2></div>
-      <p class="hand">Revisa tu conexión y vuelve a intentarlo.</p>
-      <button class="sticker" type="button" onclick="location.reload()" style="--c: #FFE14D">Reintentar</button>
+      <div class="strip"><h2 class="strip-title" data-i18n="loadErrorTitle">No cargaron las photocards</h2></div>
+      <p class="hand" data-i18n="loadErrorHand">Revisa tu conexión y vuelve a intentarlo.</p>
+      <button class="sticker" type="button" onclick="location.reload()" style="--c: #FFE14D" data-i18n="retry">Reintentar</button>
     </div>
   </section>
 </main>
@@ -120,14 +121,14 @@
       <p class="credit reveal-positions" id="reveal-positions"></p>
       <div class="reveal-ask" id="reveal-ask">
         <div class="answers">
-          <button class="sticker" type="button" id="btn-yes" style="--c: #7CE0B8; --r: -3deg">¡Sí, es mi bias!</button>
-          <button class="sticker" type="button" id="btn-no" style="--c: #FFB4C8; --r: 2deg">No es</button>
+          <button class="sticker" type="button" id="btn-yes" style="--c: #7CE0B8; --r: -3deg" data-i18n="yesMyBias">¡Sí, es mi bias!</button>
+          <button class="sticker" type="button" id="btn-no" style="--c: #FFB4C8; --r: 2deg" data-i18n="notIt">No es</button>
         </div>
-        <button class="linkish" type="button" id="btn-tell">¿No es? Te digo quién es</button>
+        <button class="linkish" type="button" id="btn-tell" data-i18n="tellWho">¿No es? Te digo quién es</button>
       </div>
       <div class="answers" id="reveal-done" hidden>
-        <button class="sticker" type="button" id="btn-again" style="--c: #FFE14D; --r: -2deg">Jugar otra vez</button>
-        <button class="sticker" type="button" id="btn-share" style="--c: #C9B8FF; --r: 2deg">Compartir</button>
+        <button class="sticker" type="button" id="btn-again" style="--c: #FFE14D; --r: -2deg" data-i18n="playAgain">Jugar otra vez</button>
+        <button class="sticker" type="button" id="btn-share" style="--c: #C9B8FF; --r: 2deg" data-i18n="share">Compartir</button>
       </div>
       <p class="note light" id="share-status" role="status"></p>
     </div>
@@ -135,11 +136,11 @@
 </div>
 
 <dialog id="credits" aria-labelledby="credits-title">
-  <h2 id="credits-title">Créditos</h2>
-  <p>Juego de fans, sin relación con los artistas ni sus agencias.</p>
+  <h2 id="credits-title" data-i18n="credits">Créditos</h2>
+  <p data-i18n="creditsFan">Juego de fans, sin relación con los artistas ni sus agencias.</p>
   <ul id="credits-list"></ul>
-  <p>Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Patrick Hand (licencia OFL).</p>
-  <form method="dialog"><button class="sticker" type="submit" style="--c: #FFE14D">Cerrar</button></form>
+  <p data-i18n="creditsFonts">Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Patrick Hand (licencia OFL).</p>
+  <form method="dialog"><button class="sticker" type="submit" style="--c: #FFE14D" data-i18n="close">Cerrar</button></form>
 </dialog>
 
 <div class="fx" id="fx" aria-hidden="true"></div>

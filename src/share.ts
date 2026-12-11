@@ -3,6 +3,7 @@
 
 import { renderPortrait } from './halftone.ts';
 import type { Idol } from './types.ts';
+import type { Strings } from './i18n.ts';
 
 const W = 1080;
 const H = 1350;
@@ -15,8 +16,7 @@ const HAND = '"Patrick Hand", cursive';
 
 export const gameUrl = (): string => new URL(import.meta.env.BASE_URL, location.origin).href;
 
-export const shareText = (idol: Idol, n: number): string =>
-  `Pensé en ${idol.stage} y me lo adivinó en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}. ¿Y a tu bias? ${gameUrl()}`;
+export const shareText = (idol: Idol, n: number, T: Strings): string => T.shareText(idol.stage, n, gameUrl());
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -35,7 +35,7 @@ function rotated(c: Ctx, x: number, y: number, deg: number, draw: () => void): v
   c.restore();
 }
 
-export async function shareImage(idol: Idol, n: number): Promise<File> {
+export async function shareImage(idol: Idol, n: number, T: Strings): Promise<File> {
   await Promise.all([`900 96px ${DISPLAY}`, `400 44px ${HAND}`, `700 30px ${TEXT}`].map((f) => document.fonts.load(f)));
   const portrait = document.createElement('canvas');
   portrait.width = 600;
@@ -69,9 +69,11 @@ export async function shareImage(idol: Idol, n: number): Promise<File> {
     c.fillStyle = INK;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = `900 96px ${DISPLAY}`;
-    c.fillText('¡Me adivinó', 0, -44);
-    c.fillText('a mi bias!', 0, 48);
+    const [top, bottom] = T.shareTitle;
+    const px = Math.min(fit(c, top, (s) => `900 ${s}px ${DISPLAY}`, 96, 860), fit(c, bottom, (s) => `900 ${s}px ${DISPLAY}`, 96, 860));
+    c.font = `900 ${px}px ${DISPLAY}`;
+    c.fillText(top, 0, -44);
+    c.fillText(bottom, 0, 48);
   });
 
   // la photocard, igual que la del juego al revelar
@@ -105,14 +107,14 @@ export async function shareImage(idol: Idol, n: number): Promise<File> {
   // resultado y dirección del juego
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
-  const result = `en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}`;
+  const result = T.shareIn(n);
   c.font = `900 78px ${DISPLAY}`;
   c.fillStyle = INK;
   c.fillText(result, W / 2 + 4, 1128 + 6);
   c.fillStyle = '#fff';
   c.fillText(result, W / 2, 1128);
   c.font = `400 44px ${HAND}`;
-  c.fillText('¿Y a tu bias? Pruébalo en', W / 2, 1200);
+  c.fillText(T.shareTry, W / 2, 1200);
   const url = gameUrl().replace(/^https?:\/\//, '').replace(/\/$/, '');
   fit(c, url, (s) => `700 ${s}px ${TEXT}`, 34, W - 120);
   c.fillText(url, W / 2, 1250);
@@ -120,7 +122,7 @@ export async function shareImage(idol: Idol, n: number): Promise<File> {
   // crédito de la foto, como piden las licencias CC
   const credit = idol.photo?.credit;
   if (credit) {
-    const line = `Foto: ${credit.author}, ${credit.license}, vía Wikimedia Commons. Recortada y en halftone.`;
+    const line = T.sharePhoto(credit.author, credit.license);
     fit(c, line, (s) => `500 ${s}px ${TEXT}`, 20, W - 80);
     c.fillStyle = 'rgba(255, 255, 255, .8)';
     c.fillText(line, W / 2, H - 34);

@@ -4,11 +4,7 @@
 import type {
   Answerable, Dataset, Group, Idol, IdolRecord, KpoppingFile, PositionClaim, PositionsFile, Question, TraitsFile, UnitsFile,
 } from './types.ts';
-
-const regionName = new Intl.DisplayNames(['es'], { type: 'region' });
-const country = (code: string) => {
-  try { return regionName.of(code) ?? code; } catch { return code; }
-};
+import { STRINGS, type Lang } from './i18n.ts';
 
 // Qué tan probable es que alguien piense en este idol antes de responder nada: los más conocidos primero.
 // Sin Kpopping, se estima con los artículos de Wikipedia sobre el grupo y sobre el idol (en todos los idiomas).
@@ -156,20 +152,14 @@ const pos = (re: RegExp) => (i: Idol): Answerable => {
 const year = (d: string): number => Number(d.slice(0, 4));
 
 const BIG4 = /^(SM|JYP|YG) Entertainment$|^(HYBE|Big Hit|Pledis|Source Music|Belift Lab|KOZ|ADOR)/i;
+// [id, desde, hasta]; los nombres de cada generación están en i18n.ts, en el mismo orden
 const GENERATIONS: [string, number, number][] = [
   ['primera', 1990, 2002], ['segunda', 2003, 2011], ['tercera', 2012, 2017], ['cuarta', 2018, 2022], ['quinta', 2023, 2030],
 ];
-const QUARTERS: [number, number, number, string][] = [
-  [1, 1, 3, 'enero y marzo'], [2, 4, 6, 'abril y junio'], [3, 7, 9, 'julio y septiembre'], [4, 10, 12, 'octubre y diciembre'],
-];
+const QUARTERS: [number, number, number][] = [[1, 1, 3], [2, 4, 6], [3, 7, 9], [4, 10, 12]];
 const HANGUL = /^[\uac00-\ud7a3]+$/;
 // signos por elemento; zodiacIndex da 0 = Aries … 11 = Piscis
-const ZODIAC: [string, string, number[]][] = [
-  ['fuego', 'Aries, Leo o Sagitario', [0, 4, 8]],
-  ['tierra', 'Tauro, Virgo o Capricornio', [1, 5, 9]],
-  ['aire', 'Géminis, Libra o Acuario', [2, 6, 10]],
-  ['agua', 'Cáncer, Escorpio o Piscis', [3, 7, 11]],
-];
+const ZODIAC: [string, number[]][] = [['fuego', [0, 4, 8]], ['tierra', [1, 5, 9]], ['aire', [2, 6, 10]], ['agua', [3, 7, 11]]];
 // día en que empieza cada signo, desde Aries (21 de marzo)
 const SIGN_START = [321, 420, 521, 621, 723, 823, 923, 1023, 1122, 1222, 120, 219];
 function zodiacIndex(birth: string): number {
@@ -181,7 +171,6 @@ function zodiacIndex(birth: string): number {
   }
   return 0;
 }
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 // Qué tan seguido un fan normal sabe la respuesta. Lo que se ve en el escenario o en el perfil del grupo
 // (chico o chica, cuántos son, posición, de dónde es) casi todos lo saben; dónde estudió, si toca un
@@ -197,24 +186,31 @@ const KNOWN: [RegExp, number][] = [
 ];
 const known = (id: string) => KNOWN.find(([re]) => re.test(id))?.[1] ?? 0.5;
 
-export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
+export function buildQuestions(idols: Idol[], groups: Group[], lang: Lang = 'es'): Question[] {
   const qs: Question[] = [];
+  const T = STRINGS[lang].q;
+  const regionName = new Intl.DisplayNames([lang], { type: 'region' });
+  const country = (code: string) => {
+    try { return regionName.of(code) ?? code; } catch { return code; }
+  };
+  const monthName = new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' });
+  const months = Array.from({ length: 12 }, (_, k) => monthName.format(new Date(Date.UTC(2000, k, 15))));
   const add = (id: string, text: string, test: Question['test'], family: string | null = null) =>
     qs.push({ id, text, test, family, known: known(id) });
 
   // Sin preguntas por nombre de grupo ni de agencias chicas: "¿Está en STAYC?" es hacer trampa.
   // Solo rasgos que un fan conoce de su bias sin nombrarlo.
-  add('active', '¿Su grupo sigue activo?', (i) => (i.groupInfo ? !i.groupInfo.disbanded : null));
-  add('girl', '¿Es una chica?', (i) => (i.gender ? i.gender === 'f' : null));
+  add('active', T.active, (i) => (i.groupInfo ? !i.groupInfo.disbanded : null));
+  add('girl', T.girl, (i) => (i.gender ? i.gender === 'f' : null));
 
   // agencias: solo las que tienen varios grupos; una agencia de un solo grupo delata al grupo
   const perCompany = new Map<string, number>();
   for (const g of groups) if (g.company) perCompany.set(g.company, (perCompany.get(g.company) ?? 0) + 1);
   for (const [c, n] of perCompany) {
     if (n < 4) continue;
-    add(`company-${c}`, `¿Su agencia es ${c}?`, (i) => (i.groupInfo ? i.groupInfo.company === c : null), 'company');
+    add(`company-${c}`, T.company(c), (i) => (i.groupInfo ? i.groupInfo.company === c : null), 'company');
   }
-  add('big4', '¿Su agencia es una de las grandes: SM, JYP, YG o HYBE?', (i) => {
+  add('big4', T.big4, (i) => {
     const c = i.groupInfo?.company;
     return c ? BIG4.test(c) : null;
   });
@@ -240,41 +236,39 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   };
   const [d0, d1] = years(groups.map((g) => g.debut));
   for (let y = d0; y <= d1; y++) {
-    // "en 2020 o antes" y no "antes de 2021": así no hay duda de si el año del medio cuenta
-    add(`debut-${y}`, `¿Su grupo debutó en ${y - 1} o antes?`,
+    add(`debut-${y}`, T.debut(y - 1),
       (i) => debutTest(i, (d) => d < y), 'debut');
   }
-  for (const [n, from, to] of GENERATIONS) {
-    const span = to >= 2030 ? `debut desde ${from}` : `debut entre ${from} y ${to}`;
-    add(`gen-${n}`, `¿Su grupo es de ${n} generación (${span})?`, (i) => debutTest(i, (d) => d >= from && d <= to), 'debut');
-  }
+  GENERATIONS.forEach(([n, from, to], k) => {
+    add(`gen-${n}`, T.gen(T.generations[k], from, to >= 2030 ? null : to), (i) => debutTest(i, (d) => d >= from && d <= to), 'debut');
+  });
   const [b0, b1] = years(idols.map((i) => i.birth));
   for (let y = b0; y <= b1; y++) {
     const line = String((y - 1) % 100).padStart(2, '0');
-    add(`born-${y}`, `¿Es ${line} line o mayor? (nació en ${y - 1} o antes)`, (i) => (i.birth ? year(i.birth) < y : null), 'born');
+    add(`born-${y}`, T.born(line, y - 1), (i) => (i.birth ? year(i.birth) < y : null), 'born');
   }
   const month = (i: Idol) => (i.birth ? Number(i.birth.slice(5, 7)) : null);
   // cumpleaños: semestre, trimestre, signo y mes comparten familia para no preguntar cinco veces por lo mismo
-  add('born-h1', '¿Cumple años entre enero y junio?', (i) => (i.birth ? month(i)! <= 6 : null), 'month');
-  for (const [k, from, to, text] of QUARTERS) {
-    add(`born-q${k}`, `¿Cumple años entre ${text}?`, (i) => (i.birth ? month(i)! >= from && month(i)! <= to : null), 'month');
+  add('born-h1', T.bornH1, (i) => (i.birth ? month(i)! <= 6 : null), 'month');
+  for (const [k, from, to] of QUARTERS) {
+    add(`born-q${k}`, T.quarter(T.quarters[k - 1]), (i) => (i.birth ? month(i)! >= from && month(i)! <= to : null), 'month');
   }
-  ZODIAC.forEach(([element, signs, months]) => {
-    add(`zodiac-${element}`, `¿Es de un signo de ${element}: ${signs}?`, (i) => {
+  ZODIAC.forEach(([element, signs], k) => {
+    add(`zodiac-${element}`, T.sign(...T.zodiac[k]), (i) => {
       if (!i.birth) return null;
-      return months.includes(zodiacIndex(i.birth));
+      return signs.includes(zodiacIndex(i.birth));
     }, 'month');
   });
-  MONTHS.forEach((m, k) => {
-    add(`born-m${k + 1}`, `¿Cumple años en ${m}?`, (i) => (i.birth ? month(i) === k + 1 : null), 'month');
+  months.forEach((m, k) => {
+    add(`born-m${k + 1}`, T.month(m), (i) => (i.birth ? month(i) === k + 1 : null), 'month');
   });
 
   for (const c of new Set(idols.flatMap((i) => i.nationality ?? []))) {
     // nació en Corea con otra nacionalidad (Yunjin, Giselle): "¿es de Corea?" depende de a quién se le pregunte
-    add(`nat-${c}`, `¿Es de ${country(c)}?`, (i) =>
+    add(`nat-${c}`, T.nat(country(c)), (i) =>
       i.nationality ? (i.nationality.includes(c) ? true : c === 'KR' && i.birthCountry === 'KR' ? null : false) : null, 'nat');
   }
-  add('born-abroad', '¿Nació en un país distinto al de su nacionalidad?', (i) =>
+  add('born-abroad', T.bornAbroad, (i) =>
     i.birthCountry && i.nationality ? !i.nationality.includes(i.birthCountry) : null);
 
   // Un "no" solo vale si en su grupo alguien tiene esa posición: si Kpopping no nombra a ningún visual
@@ -287,20 +281,20 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
       return v === false && !(i.group && groupsWith.has(i.group)) ? null : v;
     };
   };
-  add('leader', '¿Es líder de su grupo?', covered(/^(former )?leader$/));
-  add('main-vocal', '¿Es main vocalist?', covered(/^(former )?main vocal/));
-  add('vocal', '¿Es main o lead vocalist?', covered(/^(former )?(main|lead) vocal/));
-  add('rapper', '¿Rapea en su grupo?', covered(/rapper/));
-  add('main-rapper', '¿Es main rapper?', covered(/^(former )?main rapper/));
-  add('main-dancer', '¿Es main dancer?', covered(/^(former )?main dancer/));
-  add('dancer', '¿Es main o lead dancer?', covered(/^(former )?(main|lead) dancer/));
-  add('center', '¿Suele ser center en las coreografías?', covered(/^(former )?center/));
-  add('visual', '¿Es visual del grupo?', covered(/^(former )?(visual|face of the group)/));
-  add('maknae', '¿Es maknae, la persona más joven del grupo?', (i) => i.maknae);
-  add('oldest', '¿Es la persona mayor del grupo?', (i) => i.oldest);
+  add('leader', T.leader, covered(/^(former )?leader$/));
+  add('main-vocal', T.mainVocal, covered(/^(former )?main vocal/));
+  add('vocal', T.vocal, covered(/^(former )?(main|lead) vocal/));
+  add('rapper', T.rapper, covered(/rapper/));
+  add('main-rapper', T.mainRapper, covered(/^(former )?main rapper/));
+  add('main-dancer', T.mainDancer, covered(/^(former )?main dancer/));
+  add('dancer', T.dancer, covered(/^(former )?(main|lead) dancer/));
+  add('center', T.center, covered(/^(former )?center/));
+  add('visual', T.visual, covered(/^(former )?(visual|face of the group)/));
+  add('maknae', T.maknae, (i) => i.maknae);
+  add('oldest', T.oldest, (i) => i.oldest);
   // alturas: varios cortes en una familia, el motor elige el que mejor separe a los que quedan
   for (const cm of [160, 165, 170, 175, 180]) {
-    add(`tall-${cm}`, `¿Mide ${cm} cm o más?`, (i) => (i.heightCm ? i.heightCm >= cm : null), 'height');
+    add(`tall-${cm}`, T.tall(cm), (i) => (i.heightCm ? i.heightCm >= cm : null), 'height');
   }
   // Wikidata casi nunca registra las subunidades de grupos nuevos (tripleS tiene muchas): que no figure
   // solo cuenta como "no" si alguien lo confirmó a mano o el idol está bien documentado
@@ -309,33 +303,33 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
     const g = groupById.get(id);
     return g && !g.disbanded && !(g.debut && i.groupInfo?.debut && g.debut < i.groupInfo.debut);
   });
-  add('subunit', '¿Forma parte hoy de una subunidad o de otro grupo además del suyo?', (i) => {
+  add('subunit', T.subunit, (i) => {
     if (i.subunit === true || typeof i.subunit === 'string' || current(i).length || i.units?.length) return true;
     if (i.subunit === false || i.units || (i.links ?? 0) >= 10) return false;
     return null;
   });
-  add('prev-group', '¿Debutó antes en otro grupo, como uno salido de un programa de supervivencia?', (i) => {
+  add('prev-group', T.prevGroup, (i) => {
     if (earlier(i)) return true;
     return (i.links ?? 0) >= 10 ? false : null;
   });
-  add('solo', '¿Ha lanzado música como solista?', (i) => i.solo);
-  add('military', '¿Ya hizo el servicio militar o lo está haciendo?', (i) => i.military);
+  add('solo', T.solo, (i) => i.solo);
+  add('military', T.military, (i) => i.military);
 
   // su grupo
-  add('group-big', '¿Su grupo es grande, de 7 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 7 : null), 'size');
-  add('group-huge', '¿Su grupo es enorme, de 12 integrantes o más?', (i) => (i.groupSize ? i.groupSize >= 12 : null), 'size');
-  add('group-small', '¿Su grupo es chico, de 4 integrantes o menos?', (i) => (i.groupSize ? i.groupSize <= 4 : null), 'size');
+  add('group-big', T.groupBig, (i) => (i.groupSize ? i.groupSize >= 7 : null), 'size');
+  add('group-huge', T.groupHuge, (i) => (i.groupSize ? i.groupSize >= 12 : null), 'size');
+  add('group-small', T.groupSmall, (i) => (i.groupSize ? i.groupSize <= 4 : null), 'size');
   const wins = (i: Idol) => (typeof i.groupInfo?.wins === 'number' ? i.groupInfo.wins : null);
-  add('music-win', '¿Su grupo ha ganado en algún programa musical, como Inkigayo o Music Bank?', (i) => {
+  add('music-win', T.musicWin, (i) => {
     const w = wins(i);
     return w === null ? null : w > 0;
   }, 'wins');
-  add('wins-10', '¿Su grupo ha ganado 10 o más veces en programas musicales?', (i) => {
+  add('wins-10', T.wins10, (i) => {
     const w = wins(i);
     return w === null ? null : w >= 10;
   }, 'wins');
-  add('foreign', '¿Es de un país distinto al de la mayoría de su grupo?', (i) => i.foreign);
-  add('stage-name', '¿Su nombre artístico es distinto de su nombre real?', (i) => {
+  add('foreign', T.foreign, (i) => i.foreign);
+  add('stage-name', T.stageName, (i) => {
     const real = i.birthName?.replace(/\s/g, '');
     const stage = i.hangul?.replace(/\s/g, '');
     return real && stage && HANGUL.test(real) && HANGUL.test(stage) ? !real.includes(stage) : null;
@@ -346,40 +340,34 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
     const x = i.traits[k];
     return typeof x === 'boolean' ? x : null;
   };
-  add('actor', '¿Ha actuado como personaje en un drama o una película?', tr('actor'));
-  add('writer', '¿Compone o produce canciones?', tr('writer'));
-  add('presenter', '¿Ha conducido algún programa de TV o de radio?', tr('presenter'));
-  add('model', '¿Ha trabajado como modelo?', tr('model'));
-  add('instrument', '¿Toca algún instrumento, como piano o guitarra?', tr('instrument'));
-  add('sibling', '¿Tiene un hermano o hermana que también es famoso?', tr('sibling'));
-  add('married', '¿Se ha casado?', tr('married'));
+  add('actor', T.actor, tr('actor'));
+  add('writer', T.writer, tr('writer'));
+  add('presenter', T.presenter, tr('presenter'));
+  add('model', T.model, tr('model'));
+  add('instrument', T.instrument, tr('instrument'));
+  add('sibling', T.sibling, tr('sibling'));
+  add('married', T.married, tr('married'));
 
   // de dónde viene
   // nacer fuera de Corea también responde: no nació en Seúl
   const abroad = (i: Idol): Answerable => (i.birthCountry ? (i.birthCountry !== 'KR' ? false : null) : null);
   const region = (r: string) => (i: Idol): Answerable => (i.traits.region ? i.traits.region === r : abroad(i));
-  add('from-seoul', '¿Nació en Seúl?', region('Seúl'), 'region');
-  add('from-gyeonggi', '¿Nació en Gyeonggi, la provincia que rodea Seúl?', region('Gyeonggi'), 'region');
-  add('from-busan', '¿Es de Busan?', region('Busan'), 'region');
-  add('from-incheon', '¿Nació en Incheon?', region('Incheon'), 'region');
-  add('from-daegu', '¿Nació en Daegu?', region('Daegu'), 'region');
-  add('from-gwangju', '¿Nació en Gwangju?', region('Gwangju'), 'region');
-  add('from-gyeongsang', '¿Nació en Gyeongsang, el sureste de Corea?', (i) =>
+  add('from-seoul', T.seoul, region('Seúl'), 'region');
+  add('from-gyeonggi', T.gyeonggi, region('Gyeonggi'), 'region');
+  add('from-busan', T.busan, region('Busan'), 'region');
+  add('from-incheon', T.incheon, region('Incheon'), 'region');
+  add('from-daegu', T.daegu, region('Daegu'), 'region');
+  add('from-gwangju', T.gwangju, region('Gwangju'), 'region');
+  add('from-gyeongsang', T.gyeongsang, (i) =>
     i.traits.region ? /^Gyeongsang|^Busan$|^Daegu$|^Ulsan$/.test(i.traits.region) : abroad(i), 'region');
-  add('sopa', '¿Estudió en SOPA, la escuela de artes escénicas de Seúl?', (i) =>
+  add('sopa', T.sopa, (i) =>
     i.traits.schools ? i.traits.schools.some((s) => /Artes Escénicas de Seúl|School of Performing Arts Seoul/i.test(s)) : null, 'school');
-  add('hanlim', '¿Estudió en Hanlim, la escuela de artes?', (i) =>
+  add('hanlim', T.hanlim, (i) =>
     i.traits.schools ? i.traits.schools.some((s) => /Hanlim/i.test(s)) : null, 'school');
-  add('university', '¿Fue a la universidad?', (i) => i.traits.university ?? null);
+  add('university', T.university, (i) => i.traits.university ?? null);
   // el MBTI es tema de conversación entre fans, pero no todos lo saben: cada letra por separado
-  const MBTI: [number, string, string][] = [
-    [0, 'E', '¿Su MBTI es extrovertido, con E?'],
-    [1, 'N', '¿Su MBTI es intuitivo, con N?'],
-    [2, 'F', '¿Su MBTI es de sentimiento, con F?'],
-    [3, 'J', '¿Su MBTI es de juicio, con J?'],
-  ];
-  for (const [k, letter, text] of MBTI) {
-    add(`mbti-${letter}`, text, (i) => (i.mbti ? i.mbti[k] === letter : null), 'mbti');
+  for (const [k, letter] of ['E', 'N', 'F', 'J'].entries()) {
+    add(`mbti-${letter}`, T.mbti[k], (i) => (i.mbti ? i.mbti[k] === letter : null), 'mbti');
   }
 
   // el motor descarta las que no separan a nadie

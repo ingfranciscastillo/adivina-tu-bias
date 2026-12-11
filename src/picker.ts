@@ -28,7 +28,8 @@ export interface Picker {
   clear: () => void;
 }
 
-export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Idol[], photoUrl: (file: string) => string): Picker {
+export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Idol[], photoUrl: (file: string) => string,
+  notFound: string): Picker {
   const entries: Entry[] = idols.map((idol) => {
     const stage = norm(idol.stage);
     const group = norm(idol.groupInfo?.name ?? '');
@@ -120,7 +121,7 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
     if (!results.length) {
       const li = document.createElement('li');
       li.className = 'pick-empty';
-      li.textContent = 'No lo encuentro. Prueba con su nombre artístico o su grupo.';
+      li.textContent = notFound;
       list.append(li);
     }
     open(true);

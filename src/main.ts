@@ -8,6 +8,7 @@ import { prepare, buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
 import { biasPicker, type Picker } from './picker.ts';
+import { detectLang, saveLang, STRINGS, LANG_NAMES, type Lang } from './i18n.ts';
 import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
 
 function $<T extends Element = HTMLElement>(sel: string): T {
@@ -63,7 +64,50 @@ let shareFile: Promise<File | null> | null = null;
 let rotateTimer = 0;
 let rotatePaused = false;
 
+const lang = detectLang();
+const T = STRINGS[lang];
+applyLang();
 void boot();
+
+// textos fijos de la página: cada elemento dice qué texto lleva con data-i18n (contenido),
+// data-i18n-label (aria-label), data-i18n-placeholder o data-i18n-title
+function applyLang(): void {
+  document.documentElement.lang = lang;
+  document.title = T.title;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', T.description);
+  const text = (key: string | undefined) => {
+    const v = key ? (key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], T)) : null;
+    return typeof v === 'string' ? v : null;
+  };
+  for (const [attr, set] of [
+    ['i18n', (el: HTMLElement, v: string) => { el.textContent = v; }],
+    ['i18nLabel', (el: HTMLElement, v: string) => el.setAttribute('aria-label', v)],
+    ['i18nPlaceholder', (el: HTMLElement, v: string) => el.setAttribute('placeholder', v)],
+    ['i18nTitle', (el: HTMLElement, v: string) => el.setAttribute('title', v)],
+  ] as const) {
+    const sel = `[data-${attr.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}]`;
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      const v = text(el.dataset[attr]);
+      if (v !== null) set(el, v);
+    }
+  }
+  const select = $<HTMLSelectElement>('#lang');
+  // en el celular la cabecera no tiene lugar para "Português": se ve el código y el nombre queda para el lector de pantalla
+  const short = matchMedia('(max-width: 560px)').matches;
+  select.replaceChildren(...(Object.keys(LANG_NAMES) as Lang[]).map((l) => {
+    const o = new Option(short ? l.toUpperCase() : LANG_NAMES[l], l, l === lang, l === lang);
+    o.setAttribute('aria-label', LANG_NAMES[l]);
+    return o;
+  }));
+  // cambiar de idioma recarga: las preguntas y la partida se arman en el idioma elegido
+  select.addEventListener('change', () => {
+    const next = select.value as Lang;
+    saveLang(next);
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    location.replace(url);
+  });
+}
 
 function needGame(): Game {
   if (!game) throw new Error('El juego no está listo');
@@ -96,10 +140,10 @@ async function boot(): Promise<void> {
   kpopping = kp;
   idols = prepare(data, positions, traits, units, kp);
   byId = new Map(idols.map((i) => [i.id, i]));
-  const questions = buildQuestions(idols, data.groups);
+  const questions = buildQuestions(idols, data.groups, lang);
   questionsById = new Map(questions.map((q) => [q.id, q]));
   fillCredits();
-  picker = biasPicker($<HTMLInputElement>('#who'), $('#who-list'), idols, (file) => `${import.meta.env.BASE_URL}${file}`);
+  picker = biasPicker($<HTMLInputElement>('#who'), $('#who-list'), idols, (file) => `${import.meta.env.BASE_URL}${file}`, T.notFound);
   slots = firstSlots();
   buildBinder();
   bindEvents();
@@ -148,7 +192,7 @@ function buildBinder(): void {
   const empty = document.createElement('div');
   empty.className = 'empty';
   empty.setAttribute('role', 'img');
-  empty.setAttribute('aria-label', 'Bolsillo vacío: aquí va tu bias');
+  empty.setAttribute('aria-label', T.emptyPocket);
   empty.textContent = '?';
   li.append(empty);
   ui.pockets.append(li);
@@ -156,7 +200,7 @@ function buildBinder(): void {
 
 function crossOut(card: HTMLDivElement, delay: number): void {
   const [a, b] = card.querySelectorAll('.x path');
-  card.setAttribute('aria-label', `${card.dataset.name ?? ''}, tachada`);
+  card.setAttribute('aria-label', T.crossed(card.dataset.name ?? ''));
   gsap.timeline({ delay: t(delay) })
     .add(() => card.classList.add('out'))
     .to(a, { strokeDashoffset: 0, duration: t(0.2), ease: 'power2.in' })
@@ -334,7 +378,7 @@ function step(): void {
 }
 
 function showQuestion(q: Question): void {
-  ui.qNum.textContent = `Pregunta ${needGame().turns + 1}`;
+  ui.qNum.textContent = T.questionN(needGame().turns + 1);
   const tl = gsap.timeline();
   if (ui.qText.textContent) tl.to(ui.qText, { y: -10, opacity: 0, duration: t(0.15) });
   tl.add(() => { ui.qText.textContent = q.text; });
@@ -379,9 +423,9 @@ function guess(idol: Idol): void {
   $('#reveal-tag').textContent = idol.stage;
   fillPhotoCredit($('#reveal-credit'), idol);
   fillPositions($('#reveal-positions'), idol);
-  $('#reveal-kicker').textContent = 'Creo que tu bias es…';
+  $('#reveal-kicker').textContent = T.guessKicker;
   $('#reveal-name').textContent = idol.stage;
-  $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? `de ${idol.groupInfo.name}` : null].filter(Boolean).join(', ');
+  $('#reveal-sub').textContent = [idol.hangul, idol.groupInfo ? T.ofGroup(idol.groupInfo.name) : null].filter(Boolean).join(', ');
   $('#reveal-ask').hidden = false;
   $('#reveal-done').hidden = true;
   $('#share-status').textContent = '';
@@ -413,11 +457,10 @@ function guess(idol: Idol): void {
 function guessYes(): void {
   if (!guessed) return;
   const n = needGame().turns;
-  $('#reveal-kicker').textContent = '¡Lo sabía!';
+  $('#reveal-kicker').textContent = T.knewIt;
   const wins = addWin();
-  shareFile = shareImage(guessed, n).catch(() => null);
-  $('#reveal-sub').textContent = `Adiviné a ${guessed.stage} en ${n} ${n === 1 ? 'pregunta' : 'preguntas'}.` +
-    (wins > 1 ? ` Ya van ${wins} bias adivinados.` : '');
+  shareFile = shareImage(guessed, n, T).catch(() => null);
+  $('#reveal-sub').textContent = T.guessedIn(guessed.stage, n) + (wins > 1 ? T.winsSoFar(wins) : '');
   $('#reveal-ask').hidden = true;
   $('#reveal-done').hidden = false;
   gsap.fromTo('#reveal-done', { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: t(0.3) });
@@ -458,10 +501,8 @@ function closeReveal(then?: () => void): void {
 function giveUp(mode: 'rindo' | 'decir' = 'rindo'): void {
   busy = false;
   setScreen('fallo');
-  $('#fallo-title').textContent = mode === 'rindo' ? 'Me rindo' : '¿Quién es?';
-  $('#fallo-hand').textContent = mode === 'rindo'
-    ? 'Tu bias me ganó. ¿Quién era?'
-    : 'Dime quién es y te muestro qué me despistó.';
+  $('#fallo-title').textContent = mode === 'rindo' ? T.giveUpTitle : T.whoTitle;
+  $('#fallo-hand').textContent = mode === 'rindo' ? T.giveUpHand : T.whoHand;
   $('#btn-keep').hidden = mode === 'rindo';
   $('#who-status').textContent = '';
   $('#who-result').hidden = true;
@@ -488,7 +529,7 @@ function keepTrying(): void {
   step();
 }
 
-const SAID: Record<AnswerKey, string> = { si: 'Sí', prob: 'Probablemente', nose: 'No sé', probno: 'Probablemente no', no: 'No' };
+const SAID: Record<AnswerKey, string> = T.answers;
 const asBool = (a: AnswerKey): boolean | null => (a === 'si' || a === 'prob' ? true : a === 'no' || a === 'probno' ? false : null);
 
 // muestra quién era y las respuestas que no coinciden con los datos del juego
@@ -497,7 +538,7 @@ function showWho(idol: Idol): void {
   guessed = null;
   $('#btn-keep').hidden = true;
   void renderPortrait($<HTMLCanvasElement>('#who-canvas'), idol, { cell: 8 });
-  $('#who-name').textContent = `Era ${idol.stage}`;
+  $('#who-name').textContent = T.wasIdol(idol.stage);
   const misses = needGame().log.flatMap(({ q, a }) => {
     const question = questionsById.get(q);
     const said = asBool(a);
@@ -510,24 +551,24 @@ function showWho(idol: Idol): void {
   list.replaceChildren();
   report.hidden = true;
   if (shown?.id === idol.id) {
-    why.textContent = '¡Es la carta que te mostré! Si apretaste «No es» sin querer, juega otra vez.';
+    why.textContent = T.sameCard;
   } else if (misses.length) {
-    why.textContent = misses.length === 1 ? 'Esta respuesta me despistó:' : 'Estas respuestas me despistaron:';
+    why.textContent = misses.length === 1 ? T.missesOne : T.missesMany;
     for (const m of misses.slice(0, 4)) {
       const li = document.createElement('li');
       const b = document.createElement('b');
       b.textContent = m.question.text;
-      li.append(b, `Dijiste «${SAID[m.a]}»; en mis datos es «${m.real ? 'sí' : 'no'}».`);
+      li.append(b, T.youSaid(SAID[m.a], m.real));
       list.append(li);
     }
     // por si el dato del juego es el equivocado
     const body = [`Idol: ${idol.stage}${idol.groupInfo ? ` (${idol.groupInfo.name})` : ''}`, '',
       ...misses.map((m) => `- ${m.question.text} Respondí «${SAID[m.a]}»; el juego dice «${m.real ? 'sí' : 'no'}».`)].join('\n');
     const url = `https://github.com/ingfranciscastillo/adivina-tu-bias/issues/new?${new URLSearchParams({ title: `Dato a revisar: ${idol.stage}`, body })}`;
-    report.replaceChildren('¿El dato equivocado es el mío? ', link(url, 'Avísame en GitHub'), '.');
+    report.replaceChildren(T.myDataWrong, link(url, T.tellMeOnGitHub), '.');
     report.hidden = false;
   } else {
-    why.textContent = 'Tus respuestas coinciden con mis datos. Me faltó hacer la pregunta justa.';
+    why.textContent = T.noMisses;
   }
   $('#who-result').hidden = false;
   gsap.from('#who-result', { y: 16, opacity: 0, duration: t(0.35), clearProps: 'transform,opacity' });
@@ -579,9 +620,8 @@ function fillPhotoCredit(el: HTMLElement, idol: Idol): void {
   el.replaceChildren();
   const c = idol.photo?.credit;
   if (!c) return;
-  el.append(link(c.url, 'Foto'), ` de ${c.author}, `,
-    c.licenseUrl ? link(c.licenseUrl, c.license) : c.license,
-    ', vía Wikimedia Commons. Recortada y en halftone.');
+  el.append(link(c.url, T.photo), T.photoCredit(c.author),
+    c.licenseUrl ? link(c.licenseUrl, c.license) : c.license, T.photoCreditEnd);
 }
 
 // posiciones bajo la carta revelada, cada una enlazada al artículo que la menciona;
@@ -589,10 +629,10 @@ function fillPhotoCredit(el: HTMLElement, idol: Idol): void {
 function fillPositions(el: HTMLElement, idol: Idol): void {
   el.replaceChildren();
   if (!idol.positions) return;
-  const label = (role: string) => (role === 'leader' ? 'líder' : role);
-  el.append(idol.positions.length > 1 ? 'Posiciones: ' : 'Posición: ');
+  const label = (role: string) => (role === 'leader' ? T.leader : role);
+  el.append(T.positions(idol.positions.length));
   if (idol.positions.every((p) => p.source === idol.positions![0].source && p.outlet === 'Kpopping')) {
-    el.append(idol.positions.map((p) => label(p.role)).join(', '), ' (', link(idol.positions[0].source!, 'perfil en Kpopping'), ').');
+    el.append(idol.positions.map((p) => label(p.role)).join(', '), ' (', link(idol.positions[0].source!, T.kpoppingProfile), ').');
     return;
   }
   idol.positions.forEach((p, n) => {
@@ -606,23 +646,24 @@ function fillCredits(): void {
   const ul = $('#credits-list');
   if (idols.some((i) => i.positions)) {
     const li = document.createElement('li');
-    li.textContent = 'Posiciones según la prensa coreana o, si no hay artículo, según el perfil del idol en Kpopping. Cada una enlaza a su fuente, debajo de la carta cuando se revela.';
+    li.textContent = T.creditsPositions;
     ul.append(li);
   }
   if (kpopping) {
     const li = document.createElement('li');
-    li.append('Data provided by Kpopping: posiciones, altura, tipo de sangre, MBTI, ciudad natal y popularidad, del ',
-      link('https://kpopping.com/devs/downloads', `export público ${kpopping.release}`), ' de ', link('https://kpopping.com', 'kpopping.com'), '.');
+    // la atribución "Data provided by Kpopping" va en inglés en todos los idiomas, como la piden
+    li.append('Data provided by Kpopping: ', T.creditsKpopping,
+      link('https://kpopping.com/devs/downloads', T.publicExport(kpopping.release)), T.from, link('https://kpopping.com', 'kpopping.com'), '.');
     ul.append(li);
   }
   if (idols.some((i) => i.photo)) {
     const li = document.createElement('li');
-    li.textContent = 'Fotos de Wikimedia Commons con licencias libres. El autor y la licencia de cada una aparecen debajo de la carta cuando se revela.';
+    li.textContent = T.creditsPhotos;
     ul.append(li);
   }
   if (idols.some((i) => !i.photo)) {
     const li = document.createElement('li');
-    li.textContent = 'Los idols sin foto libre aparecen como siluetas generadas.';
+    li.textContent = T.creditsSilhouettes;
     ul.append(li);
   }
 }
@@ -647,7 +688,7 @@ function showWins(): void {
   const n = readWins();
   $('#stamp').hidden = n === 0;
   $('#stamp-n').textContent = String(n);
-  $('#stamp-label').textContent = n === 1 ? 'bias adivinado' : 'bias adivinados';
+  $('#stamp-label').textContent = T.winsLabel(n);
 }
 
 function saveMiss(who: string): boolean {
@@ -668,7 +709,7 @@ async function shareResult(): Promise<void> {
   if (!guessed) return;
   const status = $('#share-status');
   status.textContent = '';
-  const text = shareText(guessed, needGame().turns);
+  const text = shareText(guessed, needGame().turns, T);
   // la imagen ya se armó al acertar: el menú de compartir tiene que abrirse en el mismo clic
   const file = await (shareFile ?? Promise.resolve(null));
   try {
@@ -686,9 +727,9 @@ async function shareResult(): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = file ? 'Imagen descargada y texto copiado.' : 'Texto copiado.';
+    status.textContent = file ? T.shareSaved : T.textCopied;
   } catch {
-    status.textContent = file ? `Imagen descargada. Texto para acompañarla: ${text}` : text;
+    status.textContent = file ? T.shareFallback(text) : text;
   }
 }
 
@@ -723,9 +764,7 @@ function bindEvents(): void {
     const status = $('#who-status');
     if (!idol) {
       $('#who-result').hidden = true;
-      status.textContent = typed
-        ? `No encuentro a «${typed}». Elígelo de la lista mientras escribes; si no sale, todavía no está en el juego.`
-        : 'Escribe su nombre o su grupo y elígelo de la lista.';
+      status.textContent = typed ? T.whoNotFound(typed) : T.whoEmpty;
       if (typed) saveMiss(`otro: ${typed}`);
       return;
     }

@@ -46,6 +46,10 @@ button, select, input { font: inherit; }
 .link { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .link:hover { background: rgba(255, 255, 255, .14); }
 .link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* idioma: un select con cara de enlace, con una flecha dibujada para que se note que despliega */
+.link.lang { appearance: none; padding-right: 28px; font-family: inherit;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.lang option { color: #1A1A1A; background: #fff; }
 
 /* escenario */
 .stage { display: flex; align-items: center; gap: clamp(28px, 4vw, 56px); max-width: 1320px; margin: 0 auto; padding: 8px max(4vw, 16px) 48px; min-height: calc(100svh - 68px); }
