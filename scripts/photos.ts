@@ -5,7 +5,8 @@
 //   pnpm photos --only=momo,sana
 //
 // 1. Busca el ID de Wikidata de cada idol que no lo tenga: miembros del grupo con la misma fecha de nacimiento.
-// 2. Pide la imagen principal (P18) de todos los idols en una sola consulta SPARQL.
+// 2. Pide la imagen principal (P18) de todos los idols en una sola consulta SPARQL. Si no tiene,
+//    busca en Commons una foto cuyo título lo nombre a él y a nadie más del grupo.
 // 3. Pide licencia, autor y miniatura a Commons, de 50 en 50 archivos.
 // 4. Descarta lo que no tenga licencia libre, recorta al formato de photocard buscando la cara,
 //    lo pasa a gris (el halftone solo usa la luminosidad) y lo guarda en public/photos/<id>.webp.
@@ -72,6 +73,90 @@ async function wikidataImages(idols: IdolRecord[]): Promise<Map<string, string[]
     const list = out.get(qid(r.m.value)) ?? [];
     if (!list.includes(file)) list.push(file);
     out.set(qid(r.m.value), list.sort());
+  }
+  return out;
+}
+
+/* 2b. Sin P18: fotos de Commons que lo nombran a él (y solo a él) en el título */
+// Wikidata solo enlaza una imagen principal; muchos idols tienen fotos en Commons sin enlazar.
+// Las de su categoría o marcadas como "representa a" (P180) sirven solo si el título confirma quién es:
+// su nombre artístico junto al grupo o al apellido (o su nombre completo), sin nombrar a otro
+// integrante. Así se descartan fotos grupales y archivos mal etiquetados (otro idol con el mismo nombre).
+const tokens = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  .replace(/([a-z])(\d)|(\d)([a-z])/g, '$1$3 $2$4').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function names(title: string, name: string | null | undefined): boolean {
+  const want = tokens(name ?? '');
+  if (!want.length) return false;
+  const t = tokens(title);
+  const joined = [want.join(''), [...want].reverse().join('')];
+  for (let i = 0; i < t.length; i++) {
+    let acc = '';
+    for (let j = i; j < Math.min(t.length, i + 4); j++) {
+      acc += t[j];
+      if (joined.includes(acc)) return true;
+    }
+  }
+  return false;
+}
+
+function namesOnlyThisIdol(title: string, idol: IdolRecord, group: Group | undefined, mates: IdolRecord[]): boolean {
+  const stage = names(title, idol.stage);
+  const sure = names(title, idol.birthName)
+    || (stage && (tokens(idol.stage).length > 1 || names(title, group?.name) || names(title, idol.birthName?.split(/\s+/)[0])));
+  if (!sure) return false;
+  return !mates.some((m) => m !== idol && tokens(m.stage).join('') !== tokens(idol.stage).join('') && names(title, m.stage));
+}
+
+async function commonsFallback(idols: IdolRecord[], groups: Group[], all: IdolRecord[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const ids = idols.map((i) => i.wikidata).filter((q): q is string => Boolean(q));
+  const cats = new Map<string, string>();
+  for (let k = 0; k < ids.length; k += 200) {
+    const rows = await sparql(`
+      SELECT ?m ?cat ?page WHERE {
+        VALUES ?m { ${ids.slice(k, k + 200).map((q) => `wd:${q}`).join(' ')} }
+        OPTIONAL { ?m wdt:P373 ?cat . }
+        OPTIONAL { ?page schema:about ?m ; schema:isPartOf <https://commons.wikimedia.org/> . }
+      }`);
+    for (const r of rows) {
+      const cat = r.cat?.value
+        ?? (r.page ? decodeURIComponent(r.page.value.split('/wiki/')[1]).replace(/^Category:/, '').replace(/_/g, ' ') : null);
+      if (r.m && cat) cats.set(qid(r.m.value), cat);
+    }
+  }
+  const api = (params: Record<string, string>) => {
+    const url = new URL('https://commons.wikimedia.org/w/api.php');
+    for (const [k, v] of Object.entries({ format: 'json', formatversion: '2', ...params })) url.searchParams.set(k, v);
+    return url;
+  };
+  interface Listed { query?: { categorymembers?: { title: string }[]; search?: { title: string }[] } }
+  interface Sized { query?: { pages?: { title: string; imageinfo?: { width: number; height: number }[] }[] } }
+  for (const idol of idols) {
+    if (!idol.wikidata) continue;
+    const titles = new Set<string>();
+    const cat = cats.get(idol.wikidata);
+    if (cat) {
+      const j = await getJson<Listed>(api({ action: 'query', list: 'categorymembers', cmtitle: `Category:${cat}`, cmtype: 'file', cmlimit: '100' }));
+      for (const m of j.query?.categorymembers ?? []) titles.add(m.title);
+    }
+    const j = await getJson<Listed>(api({ action: 'query', list: 'search', srsearch: `haswbstatement:P180=${idol.wikidata}`, srnamespace: '6', srlimit: '50' }));
+    for (const m of j.query?.search ?? []) titles.add(m.title);
+    const group = groups.find((g) => g.id === idol.group);
+    const mates = all.filter((m) => m.group && m.group === idol.group);
+    const ok = [...titles].filter((t) => /\.(jpe?g|png|webp|tiff?)$/i.test(t)
+      && namesOnlyThisIdol(t.replace(/^File:/, '').replace(/\.\w+$/, ''), idol, group, mates));
+    if (!ok.length) continue;
+    // de las que pasan, primero las verticales (suelen ser retratos) y luego las más grandes
+    const sized = await getJson<Sized>(api({ action: 'query', prop: 'imageinfo', iiprop: 'size', titles: ok.slice(0, 50).join('|') }));
+    const ranked = (sized.query?.pages ?? []).map((p) => ({ title: p.title, w: p.imageinfo?.[0]?.width ?? 0, h: p.imageinfo?.[0]?.height ?? 0 }))
+      // más chica que media photocard se ve borrosa, y en un recorte de cuerpo entero la cara no se distingue
+      .filter((r) => r.w >= WIDTH / 2 && r.h >= HEIGHT / 2)
+      .sort((a, b) => Number(b.h > b.w) - Number(a.h > a.w) || b.w * b.h - a.w * a.h);
+    if (ranked.length) {
+      out.set(idol.wikidata, ranked.map((r) => r.title));
+      console.log(`  ${idol.id}: ${ranked[0].title}`);
+    }
+    await sleep(100);
   }
   return out;
 }
@@ -155,7 +240,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 async function savePhoto(info: FileInfo, id: string, pick: PhotoPick = {}): Promise<string> {
   // normaliza la orientación EXIF antes de medir
-  const input = await sharp(await original(info)).rotate().toBuffer();
+  // failOn 'none': algunos JPEG de Commons traen errores menores que el visor tolera y libvips no
+  const input = await sharp(await original(info), { failOn: 'none' }).rotate().toBuffer();
   let img = sharp(input);
   const zoom = Math.max(1, pick.zoom ?? 1);
 
@@ -232,6 +318,11 @@ await resolveIds(data.groups, targets);
 
 console.log('2/4 Imágenes en Wikidata');
 const images = await wikidataImages(targets);
+const unlinked = targets.filter((i) => i.wikidata && !images.has(i.wikidata) && !i.photoPick?.file && !i.photoPick?.none);
+if (unlinked.length) {
+  console.log(`    ${unlinked.length} sin imagen en Wikidata; buscando en Commons fotos que los nombren`);
+  for (const [q, files] of await commonsFallback(unlinked, data.groups, data.idols)) images.set(q, files);
+}
 
 const chosen = new Map<string, string>();
 for (const idol of targets) {
