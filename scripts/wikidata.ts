@@ -10,10 +10,18 @@ const UA = 'adivina-tu-bias/0.1 (https://github.com/ingfranciscastillo) node-fet
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Reintenta ante 429 o 5xx, esperando lo que pide Retry-After (o 5 s, 10 s, 20 s…)
+// Reintenta ante 429, 5xx o una conexión cortada, esperando lo que pide Retry-After (o 5 s, 10 s, 20 s…)
 export async function politeFetch(url: URL | string, accept = '*/*', init: RequestInit = {}): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, { ...init, headers: { 'User-Agent': UA, Accept: accept, ...init.headers } });
+    let res: Response;
+    try {
+      res = await fetch(url, { ...init, headers: { 'User-Agent': UA, Accept: accept, ...init.headers } });
+    } catch (e) {
+      if (attempt >= 5) throw e;
+      console.log(`    conexión cortada (${(e as Error).message}), reintento en ${5 * 2 ** (attempt - 1)} s`);
+      await sleep(5000 * 2 ** (attempt - 1));
+      continue;
+    }
     if (res.ok) return res;
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= 5) throw new Error(`${res.status} ${res.statusText} en ${new URL(url).host}`);

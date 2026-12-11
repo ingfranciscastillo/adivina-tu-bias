@@ -79,31 +79,40 @@ async function wikidataImages(idols: IdolRecord[]): Promise<Map<string, string[]
 
 /* 2b. Sin P18: fotos de Commons que lo nombran a él (y solo a él) en el título */
 // Wikidata solo enlaza una imagen principal; muchos idols tienen fotos en Commons sin enlazar.
-// Las de su categoría o marcadas como "representa a" (P180) sirven solo si el título confirma quién es:
-// su nombre artístico junto al grupo o al apellido (o su nombre completo), sin nombrar a otro
-// integrante. Así se descartan fotos grupales y archivos mal etiquetados (otro idol con el mismo nombre).
+// Sirven las de su categoría, las marcadas como "representa a" (P180) o las que lo nombran en el título,
+// pero solo si el título confirma quién es: su nombre artístico o completo junto al de su grupo, sin
+// nombrar a otro integrante. Así se descartan fotos grupales y archivos de otra persona con el mismo nombre.
 const tokens = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/([a-z])(\d)|(\d)([a-z])/g, '$1$3 $2$4').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-function names(title: string, name: string | null | undefined): boolean {
+// dónde nombra el título a alguien: [primer, último] token, o null
+function where(title: string, name: string | null | undefined): [number, number] | null {
   const want = tokens(name ?? '');
-  if (!want.length) return false;
+  if (!want.length) return null;
   const t = tokens(title);
   const joined = [want.join(''), [...want].reverse().join('')];
   for (let i = 0; i < t.length; i++) {
     let acc = '';
     for (let j = i; j < Math.min(t.length, i + 4); j++) {
       acc += t[j];
-      if (joined.includes(acc)) return true;
+      if (joined.includes(acc)) return [i, j];
     }
   }
-  return false;
+  return null;
 }
+const names = (title: string, name: string | null | undefined) => where(title, name) !== null;
 
 function namesOnlyThisIdol(title: string, idol: IdolRecord, group: Group | undefined, mates: IdolRecord[]): boolean {
-  const stage = names(title, idol.stage);
-  const sure = names(title, idol.birthName)
-    || (stage && (tokens(idol.stage).length > 1 || names(title, group?.name) || names(title, idol.birthName?.split(/\s+/)[0])));
-  if (!sure) return false;
+  // "Aria and Nova", "Jisoo & Lisa": varias personas en la foto (con comas van fechas: "Music Bank, June 2018")
+  if (/\b(and|with|feat)\b|[&＆+·]/i.test(title)) return false;
+  // el grupo tiene que estar pegado al nombre ("Billlie Tsuki", "Riku from NiziU"): un nombre coreano solo
+  // (김지훈, Lee Jae-yong) lo comparten muchos, y un nombre de grupo suelto puede ser otra cosa ("NCB Romeo")
+  const stage = tokens(idol.stage).join('');
+  const team = tokens(group?.name ?? '').join('');
+  // "J" de ANS calza con cualquier "J. ... ans" (en francés, años): nombres tan cortos no bastan
+  if (!group || team === stage || stage.length + team.length < 6) return false;
+  const g = where(title, group.name);
+  const n = where(title, idol.stage) ?? where(title, idol.birthName);
+  if (!g || !n || Math.max(g[0] - n[1], n[0] - g[1]) > 3) return false;
   return !mates.some((m) => m !== idol && tokens(m.stage).join('') !== tokens(idol.stage).join('') && names(title, m.stage));
 }
 
@@ -139,15 +148,21 @@ async function commonsFallback(idols: IdolRecord[], groups: Group[], all: IdolRe
       const j = await getJson<Listed>(api({ action: 'query', list: 'categorymembers', cmtitle: `Category:${cat}`, cmtype: 'file', cmlimit: '100' }));
       for (const m of j.query?.categorymembers ?? []) titles.add(m.title);
     }
-    const j = await getJson<Listed>(api({ action: 'query', list: 'search', srsearch: `haswbstatement:P180=${idol.wikidata}`, srnamespace: '6', srlimit: '50' }));
-    for (const m of j.query?.search ?? []) titles.add(m.title);
     const group = groups.find((g) => g.id === idol.group);
+    // además de lo enlazado, archivos sueltos que lo nombran en el título ("Billlie Tsuki June 2025.jpg")
+    const searches = [`haswbstatement:P180=${idol.wikidata}`];
+    if (group) searches.push(`intitle:"${idol.stage}" intitle:"${group.name}"`);
+    if (group && idol.birthName) searches.push(`intitle:"${idol.birthName}" intitle:"${group.name}"`);
+    for (const srsearch of searches) {
+      const j = await getJson<Listed>(api({ action: 'query', list: 'search', srsearch, srnamespace: '6', srlimit: '50' }));
+      for (const m of j.query?.search ?? []) titles.add(m.title);
+    }
     const mates = all.filter((m) => m.group && m.group === idol.group);
     const ok = [...titles].filter((t) => /\.(jpe?g|png|webp|tiff?)$/i.test(t)
       && namesOnlyThisIdol(t.replace(/^File:/, '').replace(/\.\w+$/, ''), idol, group, mates));
     if (!ok.length) continue;
     // de las que pasan, primero las verticales (suelen ser retratos) y luego las más grandes
-    const sized = await getJson<Sized>(api({ action: 'query', prop: 'imageinfo', iiprop: 'size', titles: ok.slice(0, 50).join('|') }));
+    const sized = await getJson<Sized>(api({ action: 'query', prop: 'imageinfo', iiprop: 'size', titles: ok.slice(0, 15).join('|') }));
     const ranked = (sized.query?.pages ?? []).map((p) => ({ title: p.title, w: p.imageinfo?.[0]?.width ?? 0, h: p.imageinfo?.[0]?.height ?? 0 }))
       // más chica que media photocard se ve borrosa, y en un recorte de cuerpo entero la cara no se distingue
       .filter((r) => r.w >= WIDTH / 2 && r.h >= HEIGHT / 2)
