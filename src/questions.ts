@@ -110,11 +110,21 @@ export function prepare(
   }
   for (const list of byGroup.values()) {
     for (const i of list) i.groupSize = list.length;
-    // la nacionalidad más común del grupo; quien no la tiene es "de otro país"
+    // la nacionalidad de más de la mitad del grupo; quien no la tiene es "de otro país". Nacer en Corea
+    // también cuenta como coreano (Yunjin es coreana-estadounidense aunque Wikidata solo diga EE. UU.).
+    // Sin mayoría clara (LE SSERAFIM sin Yunjin: dos coreanas y dos japonesas) nadie es "de otro país".
+    const from = (i: Idol) => (i.nationality ? new Set([...i.nationality, ...(i.birthCountry === 'KR' ? ['KR'] : [])]) : null);
     const count = new Map<string, number>();
-    for (const i of list) for (const c of i.nationality ?? []) count.set(c, (count.get(c) ?? 0) + 1);
-    const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (main && list.length > 1) for (const i of list) i.foreign = i.nationality ? !i.nationality.includes(main) : null;
+    const known = list.filter((i) => from(i));
+    for (const i of known) for (const c of from(i)!) count.set(c, (count.get(c) ?? 0) + 1);
+    const [main, votes] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+    if (main && list.length > 1 && votes! * 2 > known.length) {
+      for (const i of list) {
+        const cs = from(i);
+        // con dos países, uno el del grupo, la respuesta depende de a quién se le pregunte
+        i.foreign = cs ? (!cs.has(main) ? true : cs.size > 1 ? null : false) : null;
+      }
+    }
     if (!list.every((i) => i.birth)) continue; // falta una fecha: maknae queda desconocido
     for (const i of list) {
       i.maknae = false;
@@ -178,7 +188,7 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 // instrumento o cuánto mide, pocos. Las raras quedan para desempatar al final.
 const KNOWN: [RegExp, number][] = [
   [/^(girl|group-|nat-|maknae|leader|solo|foreign|active|married)/, 1],
-  [/^(rapper|main-rapper|vocal|main-vocal|dancer|main-dancer|visual|oldest|military|actor|big4|company-|subunit)/, 0.85],
+  [/^(rapper|main-rapper|vocal|main-vocal|dancer|main-dancer|visual|oldest|military|actor|big4|company-|subunit|prev-group)/, 0.85],
   [/^(debut-|gen-|born-\d)/, 0.8],
   [/^(music-win|wins-|born-h1|born-q|born-m|center|sibling|born-abroad|stage-name)/, 0.55],
   [/^(zodiac-|presenter|from-seoul|from-busan)/, 0.4],
@@ -212,18 +222,31 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
     const ys = list.filter((d): d is string => Boolean(d)).map(year);
     return [Math.min(...ys) + 1, Math.max(...ys)];
   };
+  // Quien debutó antes en otro grupo (Chaewon en IZ*ONE, 2018, antes que LE SSERAFIM, 2022) puede responder
+  // por cualquiera de los dos debuts: entre uno y otro, la pregunta no cuenta.
+  const groupById = new Map(groups.map((g) => [g.id, g]));
+  const earlier = (i: Idol): string | null => {
+    const own = i.groupInfo?.debut;
+    if (!own) return null;
+    const ds = (i.otherGroups ?? []).map((id) => groupById.get(id)?.debut).filter((d): d is string => Boolean(d) && d! < own);
+    return ds.length ? ds.sort()[0] : null;
+  };
+  const debutTest = (i: Idol, test: (y: number) => boolean): Answerable => {
+    const own = i.groupInfo?.debut;
+    if (!own) return null;
+    const a = test(year(own));
+    const first = earlier(i);
+    return first && test(year(first)) !== a ? null : a;
+  };
   const [d0, d1] = years(groups.map((g) => g.debut));
   for (let y = d0; y <= d1; y++) {
     // "en 2020 o antes" y no "antes de 2021": así no hay duda de si el año del medio cuenta
     add(`debut-${y}`, `¿Su grupo debutó en ${y - 1} o antes?`,
-      (i) => (i.groupInfo?.debut ? year(i.groupInfo.debut) < y : null), 'debut');
+      (i) => debutTest(i, (d) => d < y), 'debut');
   }
   for (const [n, from, to] of GENERATIONS) {
     const span = to >= 2030 ? `debut desde ${from}` : `debut entre ${from} y ${to}`;
-    add(`gen-${n}`, `¿Su grupo es de ${n} generación (${span})?`, (i) => {
-      const d = i.groupInfo?.debut;
-      return d ? year(d) >= from && year(d) <= to : null;
-    }, 'debut');
+    add(`gen-${n}`, `¿Su grupo es de ${n} generación (${span})?`, (i) => debutTest(i, (d) => d >= from && d <= to), 'debut');
   }
   const [b0, b1] = years(idols.map((i) => i.birth));
   for (let y = b0; y <= b1; y++) {
@@ -247,7 +270,9 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   });
 
   for (const c of new Set(idols.flatMap((i) => i.nationality ?? []))) {
-    add(`nat-${c}`, `¿Es de ${country(c)}?`, (i) => (i.nationality ? i.nationality.includes(c) : null), 'nat');
+    // nació en Corea con otra nacionalidad (Yunjin, Giselle): "¿es de Corea?" depende de a quién se le pregunte
+    add(`nat-${c}`, `¿Es de ${country(c)}?`, (i) =>
+      i.nationality ? (i.nationality.includes(c) ? true : c === 'KR' && i.birthCountry === 'KR' ? null : false) : null, 'nat');
   }
   add('born-abroad', '¿Nació en un país distinto al de su nacionalidad?', (i) =>
     i.birthCountry && i.nationality ? !i.nationality.includes(i.birthCountry) : null);
@@ -279,10 +304,19 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
   }
   // Wikidata casi nunca registra las subunidades de grupos nuevos (tripleS tiene muchas): que no figure
   // solo cuenta como "no" si alguien lo confirmó a mano o el idol está bien documentado
-  add('subunit', '¿Forma parte de una subunidad o de otro grupo además del suyo?', (i) => {
-    if (i.subunit === true || typeof i.subunit === 'string' || i.otherGroups?.length || i.units?.length) return true;
+  // hoy: un grupo anterior ya disuelto (IZ*ONE para Chaewon) va en la pregunta siguiente, no en esta
+  const current = (i: Idol) => (i.otherGroups ?? []).filter((id) => {
+    const g = groupById.get(id);
+    return g && !g.disbanded && !(g.debut && i.groupInfo?.debut && g.debut < i.groupInfo.debut);
+  });
+  add('subunit', '¿Forma parte hoy de una subunidad o de otro grupo además del suyo?', (i) => {
+    if (i.subunit === true || typeof i.subunit === 'string' || current(i).length || i.units?.length) return true;
     if (i.subunit === false || i.units || (i.links ?? 0) >= 10) return false;
     return null;
+  });
+  add('prev-group', '¿Debutó antes en otro grupo, como uno salido de un programa de supervivencia?', (i) => {
+    if (earlier(i)) return true;
+    return (i.links ?? 0) >= 10 ? false : null;
   });
   add('solo', '¿Ha lanzado música como solista?', (i) => i.solo);
   add('military', '¿Ya hizo el servicio militar o lo está haciendo?', (i) => i.military);
@@ -312,7 +346,7 @@ export function buildQuestions(idols: Idol[], groups: Group[]): Question[] {
     const x = i.traits[k];
     return typeof x === 'boolean' ? x : null;
   };
-  add('actor', '¿Ha actuado en dramas o películas?', tr('actor'));
+  add('actor', '¿Ha actuado como personaje en un drama o una película?', tr('actor'));
   add('writer', '¿Compone o produce canciones?', tr('writer'));
   add('presenter', '¿Ha conducido algún programa de TV o de radio?', tr('presenter'));
   add('model', '¿Ha trabajado como modelo?', tr('model'));

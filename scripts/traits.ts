@@ -43,7 +43,12 @@ for (const r of await batched(ids, '?m wdt:P106 ?o .', '?m ?o')) {
   const q = qid(v(r, 'm'));
   jobs.set(q, (jobs.get(q) ?? new Set()).add(qid(v(r, 'o'))));
 }
-const filmed = new Set((await batched(ids, '?f wdt:P161 ?m .', 'DISTINCT ?m')).map((r) => qid(v(r, 'm'))));
+// salir en el reparto de una película de concierto, un documental, un reality o un programa de variedades
+// no es actuar: Kim Chaewon figura en "Eyes on Me: The Movie", el concierto de IZ*ONE
+const NOT_ACTING = ['Q430525', 'Q93204', 'Q4164344', 'Q182415', 'Q3421644', 'Q336181', 'Q121747822', 'Q622812', 'Q193977']
+  .map((q) => `wd:${q}`).join(', ');
+const filmed = new Set((await batched(ids, `?f wdt:P161 ?m .
+  FILTER NOT EXISTS { ?f wdt:P31|wdt:P136 ?k . FILTER(?k IN (${NOT_ACTING})) }`, 'DISTINCT ?m')).map((r) => qid(v(r, 'm'))));
 
 console.log('2/6 Lugar de nacimiento');
 for (const r of await batched(ids, `?m wdt:P19 ?p . FILTER NOT EXISTS { ?p wdt:P31 wd:Q6256 }
