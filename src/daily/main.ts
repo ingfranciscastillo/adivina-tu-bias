@@ -6,10 +6,11 @@ import '@fontsource/patrick-hand/latin-400.css';
 import { gsap } from 'gsap';
 import { renderPortrait } from '../halftone.ts';
 import { biasPicker } from '../picker.ts';
-import { dailyPath, detectLang, langPath, STRINGS } from '../i18n.ts';
-import { $, applyLang, fillCredits, fillPhotoCredit, loadGameData } from '../page.ts';
+import { dailyPath, detectLang, STRINGS } from '../i18n.ts';
+import { $, applyLang, fillCredits, fillPhotoCredit, loadGameData, modeLinks } from '../page.ts';
+import { readJson, recordWin, shareText, startCountdown, writeJson } from './storage.ts';
 import {
-  COLUMNS, compare, dailyPool, dayNumber, factsOf, idolOfDay, nextReset, puzzleNumber,
+  COLUMNS, compare, dailyPool, dayNumber, factsOf, idolOfDay, puzzleNumber,
   type Cell, type Column, type Facts,
 } from './compare.ts';
 import type { Idol, KpoppingFile } from '../types.ts';
@@ -21,7 +22,6 @@ const SHARE_ROWS = 8;
 const EMOJI: Record<Cell['verdict'], string> = { hit: '🟩', near: '🟨', miss: '🟥', unknown: '⬜' };
 
 interface State { day: number; guesses: string[] }
-interface Stats { streak: number; best: number; lastWin: number | null; wins: number }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lang = detectLang();
@@ -30,7 +30,7 @@ const D = T.daily;
 const regionName = new Intl.DisplayNames([lang], { type: 'region' });
 
 applyLang(lang, T, { title: D.title, description: D.description }, dailyPath);
-for (const a of document.querySelectorAll<HTMLAnchorElement>('#to-bias, #to-bias-2')) a.href = langPath(lang);
+modeLinks(lang);
 $('#btn-credits').addEventListener('click', () => $<HTMLDialogElement>('#credits').showModal());
 
 const day = dayNumber();
@@ -39,7 +39,6 @@ let byId = new Map<string, Idol>();
 let answer: Idol;
 let answerFacts: Facts;
 let state: State = { day, guesses: [] };
-let countdown = 0;
 
 void boot();
 
@@ -182,14 +181,7 @@ function addRow(idol: Idol, live: boolean): void {
 /* ---------- acierto ---------- */
 
 function win(live: boolean): void {
-  const stats = readJson<Stats>(STATS_KEY) ?? { streak: 0, best: 0, lastWin: null, wins: 0 };
-  if (stats.lastWin !== day) {
-    stats.streak = stats.lastWin === day - 1 ? stats.streak + 1 : 1;
-    stats.best = Math.max(stats.best, stats.streak);
-    stats.lastWin = day;
-    stats.wins++;
-    writeJson(STATS_KEY, stats);
-  }
+  const stats = recordWin(STATS_KEY, day);
   $('#daily-form').hidden = true;
   const panel = $('#daily-won');
   panel.hidden = false;
@@ -200,27 +192,13 @@ function win(live: boolean): void {
   $('#stat-best').textContent = String(stats.best);
   fillPhotoCredit($('#won-credit'), answer, T);
   void renderPortrait($<HTMLCanvasElement>('#won-canvas'), answer).catch(() => {});
-  tick();
-  clearInterval(countdown);
-  countdown = window.setInterval(tick, 1000);
+  startCountdown($('#stat-next'), day);
   if (live) {
     // las casillas terminan de girar antes de que aparezca la carta
     const delay = reduce ? 0 : 0.15 + COLUMNS.length * 0.11 + 0.3;
     if (!reduce) gsap.from(panel, { y: 30, opacity: 0, duration: 0.5, delay, ease: 'power3.out' });
     window.setTimeout(() => panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), delay * 1000);
   }
-}
-
-// cuenta regresiva al próximo idol; al llegar a cero, la página carga el nuevo
-function tick(): void {
-  const left = nextReset(day) - Date.now();
-  if (left <= 0) {
-    location.reload();
-    return;
-  }
-  const s = Math.floor(left / 1000);
-  const two = (n: number) => String(n).padStart(2, '0');
-  $('#stat-next').textContent = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
 
 async function share(): Promise<void> {
@@ -233,32 +211,5 @@ async function share(): Promise<void> {
   // si son muchas, las primeras y la del acierto
   const grid = rows.length > SHARE_ROWS ? [...rows.slice(0, SHARE_ROWS - 2), '…', rows[rows.length - 1]].join('\n') : rows.join('\n');
   const text = D.shareText(puzzleNumber(day), state.guesses.length, grid, new URL(dailyPath(lang), location.origin).href);
-  const status = $('#share-status');
-  try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ text });
-      return;
-    }
-    await navigator.clipboard.writeText(text);
-    status.textContent = D.copied;
-  } catch (e) {
-    if ((e as Error).name !== 'AbortError') status.textContent = text;
-  }
-}
-
-/* ---------- almacenamiento ---------- */
-
-function readJson<V>(key: string): V | null {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as V) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeJson(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch { /* sin almacenamiento: la partida vale solo para esta visita */ }
+  await shareText(text, $('#share-status'), D.copied);
 }

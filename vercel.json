@@ -5,6 +5,9 @@
     { "source": "/pt", "destination": "/pt/", "permanent": true },
     { "source": "/diario", "destination": "/diario/", "permanent": true },
     { "source": "/en/daily", "destination": "/en/daily/", "permanent": true },
-    { "source": "/pt/diario", "destination": "/pt/diario/", "permanent": true }
+    { "source": "/pt/diario", "destination": "/pt/diario/", "permanent": true },
+    { "source": "/pistas", "destination": "/pistas/", "permanent": true },
+    { "source": "/en/clues", "destination": "/en/clues/", "permanent": true },
+    { "source": "/pt/pistas", "destination": "/pt/pistas/", "permanent": true }
   ]
 }

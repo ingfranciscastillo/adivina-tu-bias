@@ -21,12 +21,17 @@
 </head>
 <body class="daily-page">
 <header class="top">
-  <a class="logo" id="to-bias" href="/" data-i18n="title">Adivina tu bias</a>
+  <a class="logo" href="/" data-mode="bias" data-i18n="title">Adivina tu bias</a>
   <nav class="tools" aria-label="Partida" data-i18n-label="game">
     <button class="link" id="btn-credits" type="button" data-i18n="credits">Créditos</button>
     <select class="link lang" id="lang" aria-label="Idioma" data-i18n-label="language"></select>
   </nav>
 </header>
+<nav class="modes" aria-label="Juegos" data-i18n-label="modes">
+  <a data-mode="bias" href="/" style="--c: #FFE14D" data-i18n="title">Adivina tu bias</a>
+  <a data-mode="daily" href="/diario/" style="--c: #7CE0B8" aria-current="page" data-i18n="dailyMode">Idol del día</a>
+  <a data-mode="clues" href="/pistas/" style="--c: #C9B8FF" data-i18n="cluesMode">Pistas del día</a>
+</nav>
 
 <main class="daily">
   <section class="daily-head">
@@ -50,7 +55,7 @@
       </dl>
       <div class="answers">
         <button class="sticker" type="button" id="btn-share" style="--c: #C9B8FF; --r: -2deg" data-i18n="daily.share">Compartir resultado</button>
-        <a class="sticker" id="to-bias-2" href="/" style="--c: #FFE14D; --r: 1.5deg" data-i18n="daily.otherGame">¿Y si el juego adivina a tu bias?</a>
+        <a class="sticker" data-mode="clues" href="/pistas/" style="--c: #FFE14D; --r: 1.5deg" data-i18n="daily.otherGame">Ahora juega Pistas del día</a>
       </div>
       <p class="note light" id="share-status" role="status"></p>
       <p class="credit won-credit" id="won-credit"></p>

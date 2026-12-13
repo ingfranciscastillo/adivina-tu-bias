@@ -1,10 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { STRINGS, dailyPath, langPath, type Lang } from './src/i18n.ts';
+import { STRINGS, cluesPath, dailyPath, langPath, type Lang } from './src/i18n.ts';
 
 // Las redes no ejecutan JavaScript: para que el link muestre la vista previa en cada idioma,
 // /en/ y /pt/ son copias de index.html con la cabecera ya traducida. El juego es el mismo.
-// Lo mismo con el Idol del día: diario/index.html y sus copias /en/daily/ y /pt/diario/.
+// Lo mismo con los juegos diarios: diario/index.html (copias en /en/daily/ y /pt/diario/) y pistas/index.html
+// (/en/clues/ y /pt/pistas/).
 const SITE = 'https://adivina-tu-bias.vercel.app';
 const LANGS: Lang[] = ['es', 'en', 'pt'];
 const LOCALE: Record<Lang, string> = { es: 'es_ES', en: 'en_US', pt: 'pt_BR' };
@@ -17,6 +18,7 @@ interface Page {
 const PAGES: Page[] = [
   { src: 'index.html', path: langPath, head: (l) => ({ ...STRINGS[l], image: { es: 'og.png', en: 'og-en.png', pt: 'og-pt.png' }[l] }) },
   { src: 'diario/index.html', path: dailyPath, head: (l) => ({ ...STRINGS[l].daily, image: { es: 'og-diario.png', en: 'og-daily-en.png', pt: 'og-diario-pt.png' }[l] }) },
+  { src: 'pistas/index.html', path: cluesPath, head: (l) => ({ ...STRINGS[l].clues, image: { es: 'og-pistas.png', en: 'og-clues-en.png', pt: 'og-pistas-pt.png' }[l] }) },
 ];
 const pageOf = (url: string) => PAGES.find((p) => LANGS.some((l) => p.path(l) === url));
 
@@ -55,7 +57,7 @@ function languagePages(): Plugin {
         return localized(html, page, lang);
       },
     },
-    // en desarrollo, /en/, /pt/, /en/daily/ y /pt/diario/ sirven su archivo con la cabecera de su idioma
+    // en desarrollo, /en/… y /pt/… sirven su archivo con la cabecera de su idioma
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = (req.url ?? '').replace(/\?.*$/, '');
@@ -84,5 +86,5 @@ function languagePages(): Plugin {
 
 export default defineConfig({
   plugins: [languagePages()],
-  build: { rollupOptions: { input: { main: 'index.html', diario: 'diario/index.html' } } },
+  build: { rollupOptions: { input: { main: 'index.html', diario: 'diario/index.html', pistas: 'pistas/index.html' } } },
 });

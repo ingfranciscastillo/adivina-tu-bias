@@ -36,4 +36,22 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://adivina-tu-bias.vercel.app/en/daily/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://adivina-tu-bias.vercel.app/pt/diario/"/>
   </url>
+  <url>
+    <loc>https://adivina-tu-bias.vercel.app/pistas/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://adivina-tu-bias.vercel.app/pistas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://adivina-tu-bias.vercel.app/en/clues/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://adivina-tu-bias.vercel.app/pt/pistas/"/>
+  </url>
+  <url>
+    <loc>https://adivina-tu-bias.vercel.app/en/clues/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://adivina-tu-bias.vercel.app/pistas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://adivina-tu-bias.vercel.app/en/clues/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://adivina-tu-bias.vercel.app/pt/pistas/"/>
+  </url>
+  <url>
+    <loc>https://adivina-tu-bias.vercel.app/pt/pistas/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://adivina-tu-bias.vercel.app/pistas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://adivina-tu-bias.vercel.app/en/clues/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://adivina-tu-bias.vercel.app/pt/pistas/"/>
+  </url>
 </urlset>

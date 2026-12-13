@@ -1,0 +1,47 @@
+/* Pistas del día: seis cartas en fila de lectura; las que faltan, boca abajo en su funda */
+
+/* intentos fallados, tachados como en una lista de fan */
+.tried { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-top: 4px; }
+.qcard .tried-title { min-height: 0; margin: 0; font: 400 17px/1.2 var(--f-hand); color: #555; }
+.tried ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tried li { padding: 3px 10px 4px; border-radius: 999px; background: var(--sleeve); font-weight: 700; font-size: 14px; text-decoration: line-through; text-decoration-color: var(--marker); text-decoration-thickness: 2px; }
+
+.clues-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.clues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; perspective: 900px; }
+.clue { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 176px; padding: 16px 18px 18px; border-radius: 14px; background: var(--page); box-shadow: 0 10px 0 -5px rgba(0, 0, 0, .25); }
+.clue:nth-child(odd) { transform: rotate(-.6deg); }
+.clue:nth-child(even) { transform: rotate(.5deg); }
+.clue-num { font: 400 18px/1 var(--f-hand); color: var(--red-text); }
+
+/* boca abajo: el dorso de la funda, con rayas */
+.clue[data-state="locked"] { justify-content: space-between; background: repeating-linear-gradient(135deg, var(--sleeve) 0 14px, #DCE7F4 14px 28px); box-shadow: inset 0 0 0 2px var(--sleeve-edge), 0 10px 0 -5px rgba(0, 0, 0, .2); }
+.clue[data-state="locked"] .clue-num { color: #4A5568; }
+.clue-lock { margin: 0; font-weight: 600; font-size: 14px; color: #4A5568; }
+
+.clue dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.clue dt { font-size: 13px; font-weight: 600; color: #555; }
+.clue dd { margin: 0; font-family: var(--f-display); font-stretch: 108%; font-weight: 800; font-size: 21px; line-height: 1.15; overflow-wrap: anywhere; }
+.clue dd.none { font-weight: 600; font-size: 16px; color: #8592A6; }
+
+.clue-label { font-size: 13px; font-weight: 600; color: #555; }
+.clue-hangul { margin: auto 0; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-weight: 800; font-size: clamp(40px, 5vw, 56px); line-height: 1; letter-spacing: .02em; }
+
+/* la foto: chica, como photocard dentro de la carta, con la nota al lado */
+.clue[data-state="open"]:has(.clue-photo) { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 14px; }
+.clue:has(.clue-photo) .clue-num { grid-column: 1 / -1; }
+.clue-photo { width: 104px; height: auto; aspect-ratio: 240 / 370; border: 3px solid #fff; border-radius: 8px; box-shadow: 0 0 0 1.5px var(--sleeve-edge); }
+.clue-note { align-self: center; margin: 0; font: 400 17px/1.25 var(--f-hand); color: #555; }
+
+.clues-wrap #yesterday { margin: 0; text-align: center; }
+
+@media (max-width: 899px) {
+  .clues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* celular: una columna; las cartas boca abajo se achican a una tira */
+@media (max-width: 559px) {
+  .clues { grid-template-columns: 1fr; gap: 12px; }
+  .clue { min-height: 0; padding: 14px 16px; }
+  .clue[data-state="locked"] { flex-direction: row; align-items: center; }
+  .clue-hangul { margin: 4px 0; }
+}

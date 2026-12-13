@@ -1,8 +1,8 @@
-// Piezas que comparten las páginas del sitio (Adivina tu bias, Idol del día): textos fijos, selector de idioma,
+// Piezas que comparten las páginas del sitio (Adivina tu bias, Idol del día, Pistas del día): textos fijos, selector de idioma,
 // créditos y carga de datos.
 
 import { prepare } from './questions.ts';
-import { LANG_NAMES, saveLang, type Lang, type Strings } from './i18n.ts';
+import { LANG_NAMES, cluesPath, dailyPath, langPath, saveLang, type Lang, type Strings } from './i18n.ts';
 import type { Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile } from './types.ts';
 
 export function $<T extends Element = HTMLElement>(sel: string): T {
@@ -109,4 +109,13 @@ export async function loadGameData(): Promise<GameData | null> {
     optional<KpoppingFile>('kpopping.json'),
   ]);
   return { data, idols: prepare(data, positions, traits, units, kpopping), kpopping };
+}
+
+// los enlaces a cada juego (pestañas, logo, botones) apuntan a la versión en el idioma de la página
+const MODE_PATH = { bias: langPath, daily: dailyPath, clues: cluesPath } as const;
+export function modeLinks(lang: Lang): void {
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-mode]')) {
+    const path = MODE_PATH[a.dataset.mode as keyof typeof MODE_PATH];
+    if (path) a.href = path(lang);
+  }
 }

@@ -30,8 +30,10 @@ export interface Picker {
   clear: () => void;
 }
 
+// hangul: false en Pistas del día, donde el nombre en hangul es una pista: el buscador no lo muestra ni lo busca
 export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Idol[], photoUrl: (file: string) => string,
-  notFound: string): Picker {
+  notFound: string, { hangul = true }: { hangul?: boolean } = {}): Picker {
+  const noHangul = (w: string) => hangul || !/\p{Script=Hangul}/u.test(w);
   const entries: Entry[] = idols.map((idol) => {
     const stage = norm(idol.stage);
     // a los solistas también se los encuentra por su grupo anterior ("loona" muestra a Chuu)
@@ -41,10 +43,10 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
       label: pickerLabel(idol),
       stage,
       group,
-      hangul: (idol.hangul ?? '').replace(/\s+/g, ''),
+      hangul: hangul ? (idol.hangul ?? '').replace(/\s+/g, '') : '',
       fame: 8 * Math.log2(1 + (idol.links ?? 0)) + 3 * Math.log2(1 + idol.prior),
       // también el nombre pegado ("gowon" encuentra a "Go Won") y los otros nombres de Kpopping ("Olivia Hye")
-      words: [stage, stage.replace(/ /g, ''), norm(idol.birthName ?? ''), group, ...idol.aliases.map(norm)].join(' ').split(' ').filter(Boolean),
+      words: [stage, stage.replace(/ /g, ''), norm(idol.birthName ?? ''), group, ...idol.aliases.filter(noHangul).map(norm)].join(' ').split(' ').filter(Boolean),
     };
   });
   const byLabel = new Map(entries.map((e) => [norm(e.label), e.idol]));
@@ -115,7 +117,7 @@ export function biasPicker(input: HTMLInputElement, list: HTMLElement, idols: Id
       const name = document.createElement('b');
       name.textContent = e.idol.stage;
       const meta = document.createElement('small');
-      meta.textContent = [e.idol.groupInfo?.name, e.idol.hangul].filter(Boolean).join(' · ');
+      meta.textContent = [e.idol.groupInfo?.name, hangul && e.idol.hangul].filter(Boolean).join(' · ');
       text.append(name, meta);
       li.append(thumb, text);
       // mousedown sin foco: el campo no pierde el foco antes del clic

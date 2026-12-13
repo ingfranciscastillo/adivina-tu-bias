@@ -3,11 +3,11 @@
 // Necesita el servidor de desarrollo abierto (pnpm dev).
 //   pnpm og
 // Deja public/og.png (español), og-en.png y og-pt.png; y las del Idol del día: og-diario.png, og-daily-en.png
-// y og-diario-pt.png.
+// y og-diario-pt.png; y las de Pistas del día: og-pistas.png, og-clues-en.png y og-pistas-pt.png.
 import { readFile, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { chromium, type Browser, type Page } from 'playwright';
-import { STRINGS, dailyPath, langPath, type Lang } from '../src/i18n.ts';
+import { STRINGS, cluesPath, dailyPath, langPath, type Lang } from '../src/i18n.ts';
 
 const URL_BASE = process.env.OG_URL ?? 'http://localhost:5173';
 const OUT = new URL('../public/', import.meta.url).pathname;
@@ -49,6 +49,23 @@ const PREVIEWS: Preview[] = [
       await page.evaluate(() => window.scrollTo(0, 0));
     },
   },
+  {
+    file: { es: 'og-pistas.png', en: 'og-clues-en.png', pt: 'og-pistas-pt.png' },
+    path: cluesPath,
+    title: (l) => STRINGS[l].clues.ogTitle,
+    note: (l) => STRINGS[l].clues.start,
+    // tres intentos fallados: se ven cuatro pistas, sin el hangul ni la foto
+    ready: async (page) => {
+      for (const q of ['karina aespa', 'jungkook', 'lisa blackpink']) {
+        await page.fill('#who', q);
+        await sleep(300);
+        await page.click('#who-list [role="option"]');
+        await sleep(500);
+      }
+      await sleep(1500);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  },
 ];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -86,11 +103,14 @@ try {
       .browser { position: absolute; border-radius: 14px; border: 4px solid var(--ink); background: #fff; overflow: hidden; box-shadow: 0 14px 0 -4px rgba(0,0,0,.3); }
       .browser i { display: block; height: 26px; background: #fff; border-bottom: 3px solid var(--ink); }
       .browser img { display: block; width: 100%; }
-      .note { position: absolute; color: #fff; font: 400 30px/1.15 var(--f-hand); transform: rotate(-2deg); }
-      .strip.abs { position: absolute; }
+      /* título y nota en columna, centrados en alto: un título largo empuja la nota hacia abajo */
+      .left { position: absolute; left: 56px; top: 50%; width: 430px; display: flex; flex-direction: column; gap: 26px; transform: translateY(-50%); }
+      .note { margin: 0 0 0 10px; color: #fff; font: 400 30px/1.15 var(--f-hand); transform: rotate(-2deg); }
     </style></head><body class="card">
-      <div class="strip abs" style="left:56px; top:165px; width:430px"><h1 style="font-size:64px">${preview.title(lang)}</h1></div>
-      <p class="note" style="left:66px; top:385px; width:420px">${preview.note(lang)}</p>
+      <div class="left">
+        <div class="strip"><h1 style="font-size:${preview.title(lang).length > 30 ? 52 : 64}px">${preview.title(lang)}</h1></div>
+        <p class="note">${preview.note(lang)}</p>
+      </div>
       <div class="browser" style="width:640px; left:520px; top:110px; transform:rotate(2deg)"><i></i><img src="${portada}"></div>
     </body></html>`);
     await page.waitForLoadState('networkidle');

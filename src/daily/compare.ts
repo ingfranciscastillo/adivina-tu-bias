@@ -121,14 +121,18 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-// el pozo se baraja una vez con una semilla fija y cada día toma el siguiente: no se repite hasta recorrerlo entero
-export function idolOfDay(pool: Idol[], day: number): Idol {
+// el pozo se baraja una vez con una semilla fija y cada día toma el siguiente: no se repite hasta recorrerlo entero.
+// Cada juego tiene su semilla; avoid: el idol que ya tocó hoy en otro juego, para que no sea el mismo
+export function ofDay(pool: Idol[], day: number, seed: string, avoid?: Idol): Idol {
   const order = pool.slice();
-  const rand = mulberry32(hash('idol-del-dia'));
+  const rand = mulberry32(hash(seed));
   for (let k = order.length - 1; k > 0; k--) {
     const j = Math.floor(rand() * (k + 1));
     [order[k], order[j]] = [order[j], order[k]];
   }
+  const at = (n: number) => order[((n % order.length) + order.length) % order.length];
   const n = puzzleNumber(day) - 1;
-  return order[((n % order.length) + order.length) % order.length];
+  return at(n).id === avoid?.id ? at(n + 1) : at(n);
 }
+
+export const idolOfDay = (pool: Idol[], day: number): Idol => ofDay(pool, day, 'idol-del-dia');

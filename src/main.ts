@@ -8,8 +8,8 @@ import { buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
 import { biasPicker, type Picker } from './picker.ts';
-import { detectLang, langPath, dailyPath, STRINGS } from './i18n.ts';
-import { $, applyLang, fillCredits, fillPhotoCredit, link, loadGameData } from './page.ts';
+import { detectLang, langPath, STRINGS } from './i18n.ts';
+import { $, applyLang, fillCredits, fillPhotoCredit, link, loadGameData, modeLinks } from './page.ts';
 import type { AnswerKey, Dataset, Idol, KpoppingFile, Question } from './types.ts';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +62,7 @@ let rotatePaused = false;
 const lang = detectLang();
 const T = STRINGS[lang];
 applyLang(lang, T, T, langPath);
-$<HTMLAnchorElement>('#to-daily').href = dailyPath(lang);
+modeLinks(lang);
 void boot();
 
 function needGame(): Game {

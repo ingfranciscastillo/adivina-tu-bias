@@ -20,15 +20,19 @@
 </head>
 <body class="is-inicio">
 <header class="top">
-  <a class="logo" href="./" data-i18n="title">Adivina tu bias</a>
+  <a class="logo" href="/" data-mode="bias" data-i18n="title">Adivina tu bias</a>
   <nav class="tools" aria-label="Partida" data-i18n-label="game">
     <button class="link" id="btn-undo" type="button" hidden data-i18n="undo">Deshacer</button>
     <button class="link" id="btn-restart" type="button" hidden data-i18n="restart">Reiniciar</button>
-    <a class="link" id="to-daily" href="/diario/" data-i18n="dailyMode">Idol del día</a>
     <button class="link" id="btn-credits" type="button" data-i18n="credits">Créditos</button>
     <select class="link lang" id="lang" aria-label="Idioma" data-i18n-label="language"></select>
   </nav>
 </header>
+<nav class="modes" aria-label="Juegos" data-i18n-label="modes">
+  <a data-mode="bias" href="/" style="--c: #FFE14D" aria-current="page" data-i18n="title">Adivina tu bias</a>
+  <a data-mode="daily" href="/diario/" style="--c: #7CE0B8" data-i18n="dailyMode">Idol del día</a>
+  <a data-mode="clues" href="/pistas/" style="--c: #C9B8FF" data-i18n="cluesMode">Pistas del día</a>
+</nav>
 
 <main class="stage">
   <section class="binder-wrap" aria-label="Binder de photocards" data-i18n-label="binder">

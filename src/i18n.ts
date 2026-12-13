@@ -31,6 +31,7 @@ export function detectLang(): Lang {
 export const langPath = (lang: Lang): string => (lang === 'es' ? '/' : `/${lang}/`);
 // el Idol del día, en la carpeta de cada idioma
 export const dailyPath = (lang: Lang): string => ({ es: '/diario/', en: '/en/daily/', pt: '/pt/diario/' })[lang];
+export const cluesPath = (lang: Lang): string => ({ es: '/pistas/', en: '/en/clues/', pt: '/pt/pistas/' })[lang];
 
 export function saveLang(lang: Lang): void {
   try {
@@ -190,6 +191,28 @@ const es = {
     mbti: ['¿Su MBTI es extrovertido, con E?', '¿Su MBTI es intuitivo, con N?', '¿Su MBTI es de sentimiento, con F?', '¿Su MBTI es de juicio, con J?'],
   },
   dailyMode: 'Idol del día',
+  modes: 'Juegos',
+  cluesMode: 'Pistas del día',
+  clues: {
+    title: 'Pistas del día · Adivina tu bias',
+    description: 'Adivina el idol de K-pop del día con pistas: cumpleaños, MBTI, agencia, su nombre en hangul y una foto que se va aclarando.',
+    ogTitle: '¿Con cuántas pistas lo sacas?',
+    ogDescription: 'Cada intento fallado destapa una pista del idol de hoy: cumpleaños, MBTI, debut, nombre en hangul y foto.',
+    heading: 'Pistas del día',
+    intro: '¿Quién es el idol de hoy?',
+    start: 'Cada intento fallado destapa una pista nueva.',
+    hint: (n: number) => `Pista ${n}`,
+    locked: (n: number) => (n === 1 ? 'Se destapa con tu próximo intento' : `Se destapa en ${n} intentos`),
+    labels: { birthday: 'Cumpleaños', mbti: 'MBTI', blood: 'Sangre', sign: 'Signo', hangul: 'Nombre en hangul', photo: 'Foto' },
+    sharper: 'Con cada intento la foto se ve más clara.',
+    tried: 'Ya probaste',
+    signs: ['Aries', 'Tauro', 'Géminis', 'Cáncer', 'Leo', 'Virgo', 'Libra', 'Escorpio', 'Sagitario', 'Capricornio', 'Acuario', 'Piscis'],
+    wonIn: (n: number) => `Lo adivinaste con ${plural(n, 'pista', 'pistas')}.`,
+    next: 'Nuevas pistas en',
+    shareText: (n: number, clues: number, grid: string, url: string) =>
+      `Adiviné las Pistas del día N.º ${n} con ${plural(clues, 'pista', 'pistas')}\n${grid}\n${url}`,
+    otherGame: 'Juega el Idol del día',
+  },
   daily: {
     title: 'Idol del día · Adivina tu bias',
     description: 'Adivina el idol de K-pop del día. Cada intento te muestra en verde lo que coincide y en rojo lo que no.',
@@ -224,7 +247,7 @@ const es = {
     copied: 'Resultado copiado.',
     shareText: (n: number, tries: number, grid: string, url: string) =>
       `Adiviné el Idol del día N.º ${n} en ${plural(tries, 'intento', 'intentos')}\n${grid}\n${url}`,
-    otherGame: '¿Y si el juego adivina a tu bias?',
+    otherGame: 'Ahora juega Pistas del día',
   },
 };
 
@@ -374,6 +397,27 @@ const en: Strings = {
     mbti: ['Is their MBTI extroverted, with an E?', 'Is their MBTI intuitive, with an N?', 'Is their MBTI feeling, with an F?', 'Is their MBTI judging, with a J?'],
   },
   dailyMode: 'Idol of the day',
+  modes: 'Games',
+  cluesMode: 'Daily clues',
+  clues: {
+    title: 'Daily clues · Guess your bias',
+    description: 'Guess the K-pop idol of the day from clues: birthday, MBTI, agency, their name in Hangul and a photo that gets clearer.',
+    ogTitle: 'How many clues do you need?',
+    ogDescription: 'Every wrong try uncovers a clue about today’s idol: birthday, MBTI, debut, name in Hangul and photo.',
+    heading: 'Daily clues',
+    intro: 'Who’s today’s idol?',
+    start: 'Every wrong try uncovers a new clue.',
+    hint: (n) => `Clue ${n}`,
+    locked: (n) => (n === 1 ? 'Uncovered with your next try' : `Uncovered in ${n} tries`),
+    labels: { birthday: 'Birthday', mbti: 'MBTI', blood: 'Blood type', sign: 'Sign', hangul: 'Name in Hangul', photo: 'Photo' },
+    sharper: 'The photo gets clearer with every try.',
+    tried: 'Already tried',
+    signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
+    wonIn: (n) => `You got it with ${plural(n, 'clue', 'clues')}.`,
+    next: 'New clues in',
+    shareText: (n, clues, grid, url) => `I guessed Daily clues No. ${n} with ${plural(clues, 'clue', 'clues')}\n${grid}\n${url}`,
+    otherGame: 'Play Idol of the day',
+  },
   daily: {
     title: 'Idol of the day · Guess your bias',
     description: 'Guess the K-pop idol of the day. Every try shows what matches in green and what doesn’t in red.',
@@ -407,7 +451,7 @@ const en: Strings = {
     share: 'Share result',
     copied: 'Result copied.',
     shareText: (n, tries, grid, url) => `I guessed Idol of the day No. ${n} in ${plural(tries, 'try', 'tries')}\n${grid}\n${url}`,
-    otherGame: 'Want the game to guess your bias?',
+    otherGame: 'Now play Daily clues',
   },
 };
 
@@ -555,6 +599,27 @@ const pt: Strings = {
     mbti: ['O MBTI é extrovertido, com E?', 'O MBTI é intuitivo, com N?', 'O MBTI é de sentimento, com F?', 'O MBTI é de julgamento, com J?'],
   },
   dailyMode: 'Idol do dia',
+  modes: 'Jogos',
+  cluesMode: 'Pistas do dia',
+  clues: {
+    title: 'Pistas do dia · Adivinhe seu bias',
+    description: 'Adivinhe o idol de K-pop do dia com pistas: aniversário, MBTI, agência, o nome em hangul e uma foto que fica mais nítida.',
+    ogTitle: 'Com quantas pistas você acerta?',
+    ogDescription: 'Cada tentativa errada revela uma pista do idol de hoje: aniversário, MBTI, estreia, nome em hangul e foto.',
+    heading: 'Pistas do dia',
+    intro: 'Quem é o idol de hoje?',
+    start: 'Cada tentativa errada revela uma nova pista.',
+    hint: (n) => `Pista ${n}`,
+    locked: (n) => (n === 1 ? 'Revelada na sua próxima tentativa' : `Revelada em ${n} tentativas`),
+    labels: { birthday: 'Aniversário', mbti: 'MBTI', blood: 'Tipo sanguíneo', sign: 'Signo', hangul: 'Nome em hangul', photo: 'Foto' },
+    sharper: 'A foto fica mais nítida a cada tentativa.',
+    tried: 'Você já tentou',
+    signs: ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'],
+    wonIn: (n) => `Você acertou com ${plural(n, 'pista', 'pistas')}.`,
+    next: 'Novas pistas em',
+    shareText: (n, clues, grid, url) => `Acertei as Pistas do dia N.º ${n} com ${plural(clues, 'pista', 'pistas')}\n${grid}\n${url}`,
+    otherGame: 'Jogue o Idol do dia',
+  },
   daily: {
     title: 'Idol do dia · Adivinhe seu bias',
     description: 'Adivinhe o idol de K-pop do dia. Cada tentativa mostra em verde o que bate e em vermelho o que não bate.',
@@ -588,7 +653,7 @@ const pt: Strings = {
     share: 'Compartilhar resultado',
     copied: 'Resultado copiado.',
     shareText: (n, tries, grid, url) => `Acertei o Idol do dia N.º ${n} em ${plural(tries, 'tentativa', 'tentativas')}\n${grid}\n${url}`,
-    otherGame: 'E se o jogo adivinhar seu bias?',
+    otherGame: 'Agora jogue as Pistas do dia',
   },
 };
 
