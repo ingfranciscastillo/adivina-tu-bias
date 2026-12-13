@@ -163,7 +163,12 @@ function addRow(idol: Idol, live: boolean): void {
     sr.className = 'visually-hidden';
     sr.textContent = `${D.columns[column]}: ${value ?? D.legend.unknown}. ${D.legend[c.verdict]}${c.arrow ? `, ${c.arrow === 'up' ? D.higher : D.lower}` : ''}.`;
     text.setAttribute('aria-hidden', 'true');
-    cell.append(text, sr);
+    // en pantallas chicas no hay fila de encabezados: cada casilla dice qué columna es
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.setAttribute('aria-hidden', 'true');
+    label.textContent = D.columns[column];
+    cell.append(label, text, sr);
     li.append(cell);
   }
   $('#board-rows').prepend(li);
