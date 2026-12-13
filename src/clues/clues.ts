@@ -6,6 +6,8 @@ import type { Idol, KpoppingFile } from '../types.ts';
 
 // una pista por cada intento fallado; la última es la foto, que se aclara con los intentos que siguen
 export const CLUE_COUNT = 6;
+// después de la última pista quedan cuatro intentos más con la foto cada vez más clara; al décimo fallo, se pierde
+export const MAX_TRIES = 10;
 // tamaño del punto de la foto (la trama gruesa no deja ver la cara) según los intentos fallados después de destaparla
 const PHOTO_CELLS = [34, 24, 16, 11, 7];
 export const photoCell = (missesAfter: number): number => PHOTO_CELLS[Math.min(missesAfter, PHOTO_CELLS.length - 1)];
@@ -38,7 +40,6 @@ export function cluesOf(idol: Idol, kpopping: KpoppingFile | null, T: Strings, l
   const D = T.daily;
   const C = T.clues;
   const facts = factsOf(idol, kpopping);
-  const kp = kpopping?.idols[idol.wikidata ?? idol.id];
   const [, m, d] = (idol.birth ?? '').split('-').map(Number);
   const birthday = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, m - 1, d));
   const regionName = new Intl.DisplayNames([lang], { type: 'region' });
@@ -49,7 +50,6 @@ export function cluesOf(idol: Idol, kpopping: KpoppingFile | null, T: Strings, l
     ] },
     { kind: 'facts', facts: [
       { label: C.labels.mbti, value: idol.mbti },
-      { label: C.labels.blood, value: kp?.blood ?? idol.traits.blood ?? null },
       { label: C.labels.sign, value: C.signs[sign(m, d)] },
     ] },
     { kind: 'facts', facts: [

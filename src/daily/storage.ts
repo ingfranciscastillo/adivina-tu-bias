@@ -32,6 +32,14 @@ export function recordWin(key: string, day: number): Stats {
   return stats;
 }
 
+// se acabaron los intentos: la racha vuelve a cero
+export function recordLoss(key: string): Stats {
+  const stats = readJson<Stats>(key) ?? { streak: 0, best: 0, lastWin: null, wins: 0 };
+  stats.streak = 0;
+  writeJson(key, stats);
+  return stats;
+}
+
 // cuenta regresiva al próximo día en el elemento; al llegar a cero, la página carga el nuevo
 export function startCountdown(el: HTMLElement, day: number): void {
   const two = (n: number) => String(n).padStart(2, '0');

@@ -9,14 +9,12 @@ import { biasPicker } from '../picker.ts';
 import { cluesPath, detectLang, STRINGS } from '../i18n.ts';
 import { $, applyLang, fillCredits, fillPhotoCredit, loadGameData, modeLinks } from '../page.ts';
 import { dayNumber, puzzleNumber } from '../daily/compare.ts';
-import { readJson, recordWin, shareText, startCountdown, writeJson } from '../daily/storage.ts';
-import { CLUE_COUNT, cluesIdol, cluesOf, photoCell, type Clue } from './clues.ts';
+import { readJson, recordLoss, recordWin, shareText, startCountdown, writeJson } from '../daily/storage.ts';
+import { CLUE_COUNT, MAX_TRIES, cluesIdol, cluesOf, photoCell, type Clue } from './clues.ts';
 import type { Idol } from '../types.ts';
 
 const STATE_KEY = 'adivina-tu-bias:pistas';
 const STATS_KEY = 'adivina-tu-bias:pistas-racha';
-// en el texto para compartir, como mucho estos cuadros
-const SHARE_MAX = 10;
 
 interface State { day: number; guesses: string[] }
 
@@ -39,6 +37,8 @@ const solved = () => state.guesses.includes(answer.id);
 const misses = () => state.guesses.filter((id) => id !== answer.id).length;
 // pistas que se usaron: la primera viene de regalo y cada fallo destapa otra
 const cluesUsed = () => Math.min(CLUE_COUNT, misses() + 1);
+const lost = () => !solved() && misses() >= MAX_TRIES;
+const over = () => solved() || lost();
 
 void boot();
 
@@ -86,26 +86,28 @@ async function boot(): Promise<void> {
     }
   }
   render(false);
-  if (solved()) win(false);
+  if (over()) finish(false);
+  else showTriesLeft();
 }
 
 function guess(idol: Idol, live: boolean): void {
   const status = $('#daily-status');
   status.textContent = '';
-  if (solved()) return;
+  if (over()) return;
   if (state.guesses.includes(idol.id)) {
     status.textContent = D.already;
     return;
   }
   state.guesses.push(idol.id);
   writeJson(STATE_KEY, state);
-  if (idol.id === answer.id) {
-    render(live);
-    win(live);
-    return;
-  }
-  addTried(idol, live);
+  if (idol.id !== answer.id) addTried(idol, live);
   render(live);
+  if (over()) finish(live);
+  else showTriesLeft();
+}
+
+function showTriesLeft(): void {
+  $('#tries-left').textContent = C.triesLeft(MAX_TRIES - misses());
 }
 
 /* ---------- intentos fallados ---------- */
@@ -123,7 +125,7 @@ function addTried(idol: Idol, live: boolean): void {
 // dibuja las cartas de pistas: las destapadas con su dato, las otras boca abajo con cuánto falta
 function render(live: boolean): void {
   const list = $('#clues');
-  const open = solved() ? CLUE_COUNT : cluesUsed();
+  const open = over() ? CLUE_COUNT : cluesUsed();
   if (list.children.length !== CLUE_COUNT) {
     list.replaceChildren(...clues.map(() => {
       const li = document.createElement('li');
@@ -190,24 +192,27 @@ function openClue(clue: Clue, k: number): Node[] {
   cv.className = 'clue-photo';
   cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', C.labels.photo);
-  const cell = solved() ? undefined : photoCell(misses() - (CLUE_COUNT - 1));
+  const cell = over() ? undefined : photoCell(misses() - (CLUE_COUNT - 1));
   void renderPortrait(cv, answer, { cell }).catch(() => {});
   const note = document.createElement('p');
   note.className = 'clue-note';
-  note.textContent = solved() ? '' : C.sharper;
+  note.textContent = over() ? '' : C.sharper;
   return [num(k), cv, note];
 }
 
-/* ---------- acierto ---------- */
+/* ---------- final: acierto o intentos agotados ---------- */
 
-function win(live: boolean): void {
-  const stats = recordWin(STATS_KEY, day);
+function finish(live: boolean): void {
+  const won = solved();
+  const stats = won ? recordWin(STATS_KEY, day) : recordLoss(STATS_KEY);
+  $('#tries-left').textContent = '';
+  $('#won-kicker').textContent = won ? D.wonKicker : C.lostKicker;
   $('#daily-form').hidden = true;
   const panel = $('#daily-won');
   panel.hidden = false;
   $('#won-name').textContent = D.wonName(answer.stage);
   $('#won-tag').textContent = answer.stage;
-  $('#won-in').textContent = C.wonIn(cluesUsed());
+  $('#won-in').textContent = won ? C.wonIn(cluesUsed()) : C.lostIn(MAX_TRIES);
   $('#stat-streak').textContent = String(stats.streak);
   $('#stat-best').textContent = String(stats.best);
   fillPhotoCredit($('#won-credit'), answer, T);
@@ -220,9 +225,9 @@ function win(live: boolean): void {
 }
 
 async function share(): Promise<void> {
-  // un cuadro por intento: rojo los fallados, verde el acierto
-  const boxes = state.guesses.map((id) => (id === answer.id ? '🟩' : '🟥'));
-  const grid = boxes.length > SHARE_MAX ? [...boxes.slice(0, SHARE_MAX - 2), '…', boxes[boxes.length - 1]].join('') : boxes.join('');
-  const text = C.shareText(puzzleNumber(day), cluesUsed(), grid, new URL(cluesPath(lang), location.origin).href);
+  // un cuadro por intento: rojo los fallados, verde el acierto (como mucho diez: cabe en un mensaje)
+  const grid = state.guesses.map((id) => (id === answer.id ? '🟩' : '🟥')).join('');
+  const url = new URL(cluesPath(lang), location.origin).href;
+  const text = solved() ? C.shareText(puzzleNumber(day), cluesUsed(), grid, url) : C.shareLost(puzzleNumber(day), grid, url);
   await shareText(text, $('#share-status'), D.copied);
 }
