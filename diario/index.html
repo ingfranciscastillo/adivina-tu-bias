@@ -30,7 +30,7 @@
 
 <main class="daily">
   <section class="daily-head">
-    <div class="strip"><h1><span data-i18n="daily.heading">Idol del día</span> <span class="daily-num" id="daily-num"></span></h1></div>
+    <div class="strip"><h1 data-i18n="daily.heading">Idol del día</h1></div>
     <p class="daily-intro"><b data-i18n="daily.intro">¡Adivina el idol de K-pop de hoy!</b> <span data-i18n="daily.start">Escribe cualquier idol para empezar.</span></p>
   </section>
 
@@ -78,16 +78,16 @@
     </div>
   </section>
 
-  <section class="legend" aria-labelledby="legend-title">
-    <h2 class="small" id="legend-title" data-i18n="daily.legendTitle">Cómo leer las casillas</h2>
+  <section class="legend qcard" aria-labelledby="legend-title">
+    <h2 id="legend-title" data-i18n="daily.legendTitle">Cómo leer las casillas</h2>
     <ul>
-      <li><span class="cell hit" aria-hidden="true">✓</span> <span data-i18n="daily.legend.hit">Coincide</span></li>
-      <li><span class="cell near" aria-hidden="true">≈</span> <span data-i18n="daily.legend.near">Casi</span></li>
-      <li><span class="cell miss" aria-hidden="true">✗</span> <span data-i18n="daily.legend.miss">No coincide</span></li>
-      <li><span class="cell unknown" aria-hidden="true">?</span> <span data-i18n="daily.legend.unknown">Sin dato</span></li>
-      <li><span class="cell miss" aria-hidden="true">↑</span> <span data-i18n="daily.legend.arrows">El de hoy es mayor o menor</span></li>
+      <li><span class="cell hit" aria-hidden="true"></span> <span data-i18n="daily.legend.hit">Coincide</span></li>
+      <li><span class="cell near" aria-hidden="true"></span> <span data-i18n="daily.legend.near">Casi</span></li>
+      <li><span class="cell miss" aria-hidden="true"></span> <span data-i18n="daily.legend.miss">No coincide</span></li>
+      <li><span class="cell unknown" aria-hidden="true"></span> <span data-i18n="daily.legend.unknown">Sin dato</span></li>
+      <li><span class="cell miss up" aria-hidden="true"></span> <span data-i18n="daily.legend.arrows">El de hoy es mayor o menor</span></li>
     </ul>
-    <p class="small" id="yesterday"></p>
+    <p class="note" id="yesterday"></p>
   </section>
 
   <section class="panel" id="p-error" hidden>

@@ -19,7 +19,6 @@ const STATS_KEY = 'adivina-tu-bias:diario-racha';
 // en el texto para compartir, como mucho estas filas: más no cabe en un mensaje
 const SHARE_ROWS = 8;
 const EMOJI: Record<Cell['verdict'], string> = { hit: '🟩', near: '🟨', miss: '🟥', unknown: '⬜' };
-const MARK: Record<Cell['verdict'], string> = { hit: '✓', near: '≈', miss: '✗', unknown: '?' };
 
 interface State { day: number; guesses: string[] }
 interface Stats { streak: number; best: number; lastWin: number | null; wins: number }
@@ -59,8 +58,7 @@ async function boot(): Promise<void> {
   answerFacts = factsOf(answer, kpopping);
   fillCredits($('#credits-list'), idols, kpopping, T);
 
-  $('#daily-num').textContent = D.number(puzzleNumber(day));
-  if (puzzleNumber(day) > 1) $('#yesterday').textContent = D.yesterday(puzzleNumber(day - 1), idolOfDay(pool, day - 1).stage);
+  if (puzzleNumber(day) > 1) $('#yesterday').textContent = D.yesterday(idolOfDay(pool, day - 1).stage);
   $('#board-cols').append(...['idol', ...COLUMNS].map((c) => {
     const span = document.createElement('span');
     span.textContent = D.columns[c as Column | 'idol'];
@@ -153,22 +151,19 @@ function addRow(idol: Idol, live: boolean): void {
     const c = cells[column];
     const value = valueOf(idol, facts, column);
     const cell = document.createElement('div');
-    cell.className = `cell ${c.verdict}`;
-    const mark = document.createElement('span');
-    mark.className = 'mark';
-    mark.setAttribute('aria-hidden', 'true');
-    mark.textContent = c.arrow === 'up' ? '↑' : c.arrow === 'down' ? '↓' : MARK[c.verdict];
+    // la flecha va de fondo, grande y suave, detrás del valor
+    cell.className = `cell ${c.verdict}${c.arrow ? ` ${c.arrow}` : ''}`;
     const text = document.createElement('span');
     text.className = 'value';
-    // sin dato: basta con el signo
+    // sin dato: un signo de pregunta
     // "Entertainment" no cabe en la casilla: se abrevia como lo hacen los fans
-    text.textContent = (column === 'company' ? value?.replace(/\s+Entertainment$/i, ' Ent.') : value) ?? '';
+    text.textContent = (column === 'company' ? value?.replace(/\s+Entertainment$/i, ' Ent.') : value) ?? '?';
     // el lector de pantalla oye la columna, el valor y si coincide
     const sr = document.createElement('span');
     sr.className = 'visually-hidden';
     sr.textContent = `${D.columns[column]}: ${value ?? D.legend.unknown}. ${D.legend[c.verdict]}${c.arrow ? `, ${c.arrow === 'up' ? D.higher : D.lower}` : ''}.`;
     text.setAttribute('aria-hidden', 'true');
-    cell.append(mark, text, sr);
+    cell.append(text, sr);
     li.append(cell);
   }
   $('#board-rows').prepend(li);
