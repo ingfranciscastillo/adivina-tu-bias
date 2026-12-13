@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idol del día · Adivina tu bias</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#D7263D">
+<meta name="description" content="Adivina el idol de K-pop del día. Cada intento te muestra en verde lo que coincide y en rojo lo que no.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adivina-tu-bias.vercel.app/diario/">
+<meta property="og:title" content="¿Adivinas el idol del día?">
+<meta property="og:description" content="Escribe un idol y mira qué coincide: grupo, debut, agencia, nacionalidad y más. Hay uno nuevo cada día.">
+<meta property="og:image" content="https://adivina-tu-bias.vercel.app/og-diario.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/src/styles.css">
+<link rel="stylesheet" href="/src/daily/daily.css">
+</head>
+<body class="daily-page">
+<header class="top">
+  <a class="logo" id="to-bias" href="/" data-i18n="title">Adivina tu bias</a>
+  <nav class="tools" aria-label="Partida" data-i18n-label="game">
+    <button class="link" id="btn-credits" type="button" data-i18n="credits">Créditos</button>
+    <select class="link lang" id="lang" aria-label="Idioma" data-i18n-label="language"></select>
+  </nav>
+</header>
+
+<main class="daily">
+  <section class="daily-head">
+    <div class="strip"><h1><span data-i18n="daily.heading">Idol del día</span> <span class="daily-num" id="daily-num"></span></h1></div>
+    <p class="daily-intro"><b data-i18n="daily.intro">¡Adivina el idol de K-pop de hoy!</b> <span data-i18n="daily.start">Escribe cualquier idol para empezar.</span></p>
+  </section>
+
+  <section class="daily-won" id="daily-won" hidden aria-live="polite">
+    <div class="won-card">
+      <canvas id="won-canvas" width="300" height="463" aria-hidden="true"></canvas>
+      <span class="tag" id="won-tag"></span>
+    </div>
+    <div class="won-text">
+      <p class="hand" data-i18n="daily.wonKicker">¡Lo tienes!</p>
+      <h2 id="won-name"></h2>
+      <p id="won-in"></p>
+      <dl class="won-stats">
+        <div><dt data-i18n="daily.streak">Racha</dt><dd id="stat-streak">0</dd></div>
+        <div><dt data-i18n="daily.best">Mejor racha</dt><dd id="stat-best">0</dd></div>
+        <div><dt data-i18n="daily.next">Nuevo idol en</dt><dd id="stat-next">--:--:--</dd></div>
+      </dl>
+      <div class="answers">
+        <button class="sticker" type="button" id="btn-share" style="--c: #C9B8FF; --r: -2deg" data-i18n="daily.share">Compartir resultado</button>
+        <a class="sticker" id="to-bias-2" href="/" style="--c: #FFE14D; --r: 1.5deg" data-i18n="daily.otherGame">¿Y si el juego adivina a tu bias?</a>
+      </div>
+      <p class="note light" id="share-status" role="status"></p>
+      <p class="credit won-credit" id="won-credit"></p>
+    </div>
+  </section>
+
+  <form class="qcard daily-form" id="daily-form" novalidate>
+    <span class="tape tape-b" aria-hidden="true"></span>
+    <label for="who" class="visually-hidden" data-i18n="daily.placeholder">Escribe un idol o su grupo</label>
+    <div class="daily-input">
+      <div class="picker">
+        <input id="who" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="who-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Escribe un idol o su grupo" data-i18n-placeholder="daily.placeholder">
+        <ul id="who-list" role="listbox" aria-label="Sugerencias" data-i18n-label="suggestions" hidden></ul>
+      </div>
+      <button class="sticker" type="submit" style="--c: #7CE0B8; --r: -2deg" data-i18n="daily.guess">Probar</button>
+    </div>
+    <p class="note" id="daily-status" role="status"></p>
+  </form>
+
+  <section class="board-wrap" aria-labelledby="board-title">
+    <h2 class="visually-hidden" id="board-title" data-i18n="daily.heading">Idol del día</h2>
+    <div class="board" id="board">
+      <div class="board-row board-cols" id="board-cols" aria-hidden="true"></div>
+      <ol class="board-rows" id="board-rows"></ol>
+    </div>
+  </section>
+
+  <section class="legend" aria-labelledby="legend-title">
+    <h2 class="small" id="legend-title" data-i18n="daily.legendTitle">Cómo leer las casillas</h2>
+    <ul>
+      <li><span class="cell hit" aria-hidden="true">✓</span> <span data-i18n="daily.legend.hit">Coincide</span></li>
+      <li><span class="cell near" aria-hidden="true">≈</span> <span data-i18n="daily.legend.near">Casi</span></li>
+      <li><span class="cell miss" aria-hidden="true">✗</span> <span data-i18n="daily.legend.miss">No coincide</span></li>
+      <li><span class="cell unknown" aria-hidden="true">?</span> <span data-i18n="daily.legend.unknown">Sin dato</span></li>
+      <li><span class="cell miss" aria-hidden="true">↑</span> <span data-i18n="daily.legend.arrows">El de hoy es mayor o menor</span></li>
+    </ul>
+    <p class="small" id="yesterday"></p>
+  </section>
+
+  <section class="panel" id="p-error" hidden>
+    <div class="strip"><h2 class="strip-title" data-i18n="loadErrorTitle">No cargaron las photocards</h2></div>
+    <p class="hand" data-i18n="loadErrorHand">Revisa tu conexión y vuelve a intentarlo.</p>
+    <button class="sticker" type="button" onclick="location.reload()" style="--c: #FFE14D" data-i18n="retry">Reintentar</button>
+  </section>
+</main>
+
+<dialog id="credits" aria-labelledby="credits-title">
+  <h2 id="credits-title" data-i18n="credits">Créditos</h2>
+  <p data-i18n="creditsFan">Juego de fans, sin relación con los artistas ni sus agencias.</p>
+  <ul id="credits-list"></ul>
+  <p data-i18n="creditsFonts">Tipografías: Hubot Sans y Mona Sans (GitHub, licencia OFL) y Patrick Hand (licencia OFL).</p>
+  <form method="dialog"><button class="sticker" type="submit" style="--c: #FFE14D" data-i18n="close">Cerrar</button></form>
+</dialog>
+
+<script type="module" src="/src/daily/main.ts"></script>
+</body>
+</html>

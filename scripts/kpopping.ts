@@ -48,12 +48,12 @@ console.log(`Export ${release}: ${gz}`);
 interface Row { id: string; slug: string; stage_name: string; native_name: string | null; full_name: string | null;
   other_names: string | null; birthdate: string | null; gender: string | null; height: string | null;
   blood_type: string | null; mbti: string | null; hometown: string | null; education: string | null; bias_count: string | null;
-  enlistment_date: string | null; discharge_date: string | null }
+  enlistment_date: string | null; discharge_date: string | null; debut_date: string | null }
 interface Member { group_id: string; idol_id: string; position: string | null; priority: string | null; leave_date: string | null }
 
 const db = new DatabaseSync(sqlitePath.pathname, { readOnly: true });
 const kp = db.prepare(`SELECT id, slug, stage_name, native_name, full_name, other_names, birthdate, gender, height,
-  blood_type, mbti, hometown, education, bias_count, enlistment_date, discharge_date FROM idols`).all() as unknown as Row[];
+  blood_type, mbti, hometown, education, bias_count, enlistment_date, discharge_date, debut_date FROM idols`).all() as unknown as Row[];
 interface GroupRow { id: string; slug: string; name: string; native_name: string | null; debut_date: string | null; first_win_date: string | null }
 const kpGroups = db.prepare('SELECT id, slug, name, native_name, debut_date, first_win_date FROM groups').all() as unknown as GroupRow[];
 const groupNames = new Map(kpGroups.map((g) => [g.id, [g.name, g.native_name]]));
@@ -61,6 +61,13 @@ const groupNames = new Map(kpGroups.map((g) => [g.id, [g.name, g.native_name]]))
 const wins = new Map((db.prepare(`SELECT winner_group_id AS id, COUNT(*) AS n FROM music_show_episodes
   WHERE winner_group_id IS NOT NULL AND winner_group_id != '' GROUP BY 1`).all() as unknown as { id: string; n: number }[])
   .map((r) => [r.id, Number(r.n)]));
+// agencia actual de cada idol: de sus contratos vigentes, el coreano más antiguo. Los que vienen después son el
+// paraguas ("HYBE Labels" sobre Pledis), y los extranjeros son sellos para otro mercado (IU con Universal Music Japan).
+// El Map se queda con el último: el orden pone al elegido al final
+const agency = new Map((db.prepare(`SELECT cc.idol_id AS id, c.name FROM company_contracts cc JOIN companies c ON c.id = cc.company_id
+  WHERE cc.idol_id IS NOT NULL AND cc.is_active = 't' AND cc.contract_type = 'artist'
+  ORDER BY COALESCE(c.country, '') IN ('KR', 'South Korea'), cc.start_date DESC`).all() as unknown as { id: string; name: string }[])
+  .map((r) => [r.id, r.name.trim()]));
 const members = db.prepare('SELECT group_id, idol_id, position, priority, leave_date FROM group_members').all() as unknown as Member[];
 
 // "Cha Eunwoo", "D.O.", "허윤진" → comparables: minúsculas, sin acentos, espacios ni signos
@@ -173,6 +180,9 @@ function profile(i: IdolRecord, r: Row): KpoppingIdol {
   if (BLOOD.has(b)) p.blood = b as KpoppingIdol['blood'];
   const mbti = (r.mbti ?? '').trim().toUpperCase().slice(0, 4);
   if (/^[EI][NS][TF][JP]$/.test(mbti)) p.mbti = mbti;
+  if (/^\d{4}-\d{2}-\d{2}/.test(r.debut_date ?? '')) p.debut = r.debut_date!.slice(0, 10);
+  const company = agency.get(r.id);
+  if (company) p.company = company;
   const reg = r.hometown && region(r.hometown);
   if (reg) p.region = reg;
   const schools = (r.education ?? '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);

@@ -1,16 +1,55 @@
 /// <reference lib="dom" />
-// Vistas previas de enlaces (Open Graph, 1200×630), una por idioma, con la portada real del juego.
+// Vistas previas de enlaces (Open Graph, 1200×630), una por idioma y por página, con una captura real del juego.
 // Necesita el servidor de desarrollo abierto (pnpm dev).
 //   pnpm og
-// Deja public/og.png (español), public/og-en.png y public/og-pt.png.
+// Deja public/og.png (español), og-en.png y og-pt.png; y las del Idol del día: og-diario.png, og-daily-en.png
+// y og-diario-pt.png.
 import { readFile, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { chromium, type Browser } from 'playwright';
-import { STRINGS, langPath, type Lang } from '../src/i18n.ts';
+import { chromium, type Browser, type Page } from 'playwright';
+import { STRINGS, dailyPath, langPath, type Lang } from '../src/i18n.ts';
 
 const URL_BASE = process.env.OG_URL ?? 'http://localhost:5173';
 const OUT = new URL('../public/', import.meta.url).pathname;
-const FILE: Record<Lang, string> = { es: 'og.png', en: 'og-en.png', pt: 'og-pt.png' };
+const LANGS: Lang[] = ['es', 'en', 'pt'];
+interface Preview {
+  file: Record<Lang, string>;
+  path: (lang: Lang) => string;
+  title: (lang: Lang) => string;
+  note: (lang: Lang) => string;
+  // deja la página lista para la captura
+  ready: (page: Page) => Promise<void>;
+}
+const PREVIEWS: Preview[] = [
+  {
+    file: { es: 'og.png', en: 'og-en.png', pt: 'og-pt.png' },
+    path: langPath,
+    title: (l) => STRINGS[l].ogTitle,
+    note: (l) => STRINGS[l].ogNote,
+    // las cartas de la portada van girando: las pausa como cuando el binder tiene el foco, y espera que termine la que gira
+    ready: async (page) => {
+      await page.evaluate(() => document.querySelector('.binder-wrap')?.dispatchEvent(new FocusEvent('focusin')));
+      await sleep(1500);
+    },
+  },
+  {
+    file: { es: 'og-diario.png', en: 'og-daily-en.png', pt: 'og-diario-pt.png' },
+    path: dailyPath,
+    title: (l) => STRINGS[l].daily.ogTitle,
+    note: (l) => STRINGS[l].daily.intro,
+    // un par de intentos, para que se vean las casillas de colores
+    ready: async (page) => {
+      for (const q of ['karina aespa', 'jungkook', 'lisa blackpink']) {
+        await page.fill('#who', q);
+        await sleep(300);
+        await page.click('#who-list [role="option"]');
+        await sleep(400);
+      }
+      await sleep(2000);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  },
+];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // el Chromium que Playwright ya tiene bajado; si no hay, el que trae la versión instalada
@@ -26,23 +65,20 @@ try {
   // las mismas fuentes del juego, servidas por Vite
   const fonts = ['@fontsource-variable/hubot-sans/standard.css', '@fontsource-variable/mona-sans/standard.css',
     '@fontsource/patrick-hand/latin-400.css'].map((f) => `<link rel="stylesheet" href="/node_modules/${f}">`).join('');
-  for (const lang of Object.keys(FILE) as Lang[]) {
-    const T = STRINGS[lang];
-    // la portada en ese idioma, como la ve alguien en escritorio
+  for (const preview of PREVIEWS) for (const lang of LANGS) {
+    // la página en ese idioma, como la ve alguien en escritorio, en un navegador sin partidas guardadas
     const shotCtx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     const shotPage = await shotCtx.newPage();
-    await shotPage.goto(URL_BASE + langPath(lang));
+    await shotPage.goto(URL_BASE + preview.path(lang));
     await shotPage.waitForLoadState('networkidle');
     await sleep(2500);
-    // las cartas de la portada van girando: las pausa como cuando el binder tiene el foco, y espera que termine la que gira
-    await shotPage.evaluate(() => document.querySelector('.binder-wrap')?.dispatchEvent(new FocusEvent('focusin')));
-    await sleep(1500);
+    await preview.ready(shotPage);
     const portada = `data:image/png;base64,${(await shotPage.screenshot()).toString('base64')}`;
     await shotCtx.close();
 
     const ctx = await b.newContext({ viewport: { width: 1200, height: 630 } });
     const page = await ctx.newPage();
-    await page.goto(URL_BASE + langPath(lang));
+    await page.goto(URL_BASE + preview.path(lang));
     await page.setContent(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><base href="${URL_BASE}/">${fonts}<style>${css}
       html, body { margin: 0; overflow: hidden; }
       body.card { display: block; position: relative; width: 100vw; max-width: none; height: 100vh; min-height: 0; padding: 0;
@@ -53,16 +89,16 @@ try {
       .note { position: absolute; color: #fff; font: 400 30px/1.15 var(--f-hand); transform: rotate(-2deg); }
       .strip.abs { position: absolute; }
     </style></head><body class="card">
-      <div class="strip abs" style="left:56px; top:165px; width:430px"><h1 style="font-size:64px">${T.ogTitle}</h1></div>
-      <p class="note" style="left:66px; top:385px; width:420px">${T.ogNote}</p>
+      <div class="strip abs" style="left:56px; top:165px; width:430px"><h1 style="font-size:64px">${preview.title(lang)}</h1></div>
+      <p class="note" style="left:66px; top:385px; width:420px">${preview.note(lang)}</p>
       <div class="browser" style="width:640px; left:520px; top:110px; transform:rotate(2deg)"><i></i><img src="${portada}"></div>
     </body></html>`);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready);
     await sleep(300);
-    await page.screenshot({ path: OUT + FILE[lang] });
+    await page.screenshot({ path: OUT + preview.file[lang] });
     await ctx.close();
-    console.log(`${FILE[lang]}: ${T.ogTitle}`);
+    console.log(`${preview.file[lang]}: ${preview.title(lang)}`);
   }
 } finally {
   await b.close();

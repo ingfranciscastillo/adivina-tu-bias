@@ -1,0 +1,69 @@
+/* Idol del día: el tablero es una hoja del binder; cada intento, una photocard con sus casillas */
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.daily { display: flex; flex-direction: column; align-items: center; gap: 26px; max-width: 1120px; margin: 0 auto; padding: 8px max(4vw, 16px) 56px; }
+.daily-head { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.daily-head h1 { margin: 0; font-family: var(--f-display); font-stretch: 115%; font-weight: 900; font-size: clamp(30px, 5vw, 46px); line-height: 1; }
+.daily-num { font-family: var(--f-hand); font-weight: 400; font-size: .55em; color: var(--red-text); white-space: nowrap; }
+.daily-intro { display: flex; flex-direction: column; gap: 2px; margin: 0; color: #fff; }
+.daily-intro b { font-family: var(--f-display); font-stretch: 110%; font-weight: 800; font-size: 20px; }
+
+/* buscador */
+.daily-form { width: min(560px, 100%); padding: 22px 22px 16px; }
+.daily-input { display: flex; gap: 12px; align-items: flex-start; }
+.daily-input .picker { flex: 1; }
+.daily-input .sticker { flex: none; }
+.daily-form .note { margin: 0; min-height: 1.5em; }
+
+/* tablero */
+.board-wrap { width: 100%; overflow-x: auto; padding: 6px 4px 14px; }
+.board { --cols: 76px repeat(8, minmax(92px, 1fr)); min-width: 880px; padding: 18px; background: var(--page); border-radius: 14px; box-shadow: 0 12px 0 -6px rgba(0, 0, 0, .25); }
+.board-row { display: grid; grid-template-columns: var(--cols); gap: 8px; align-items: stretch; }
+.board-cols { padding: 0 0 10px; border-bottom: 2.5px dashed var(--sleeve-edge); font-family: var(--f-display); font-stretch: 105%; font-weight: 800; font-size: 13px; text-align: center; }
+.board-cols span:first-child { text-align: left; }
+.board-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.board-rows .board-row { padding: 10px 0; border-bottom: 1px solid var(--sleeve); perspective: 600px; }
+.board-rows:empty::before { content: '?'; display: grid; place-items: center; height: 140px; font: 900 48px/1 var(--f-display); color: var(--sleeve-edge); }
+
+.card.mini { width: 76px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--sleeve-edge); }
+.card.mini .tag { left: 2px; right: 2px; bottom: 2px; font-size: 12px; }
+
+/* casillas: color, y además un signo, para no depender solo del color */
+.cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 6px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.2; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12); overflow-wrap: anywhere; }
+.cell .mark { font: 900 20px/1 var(--f-display); }
+.cell.hit { background: #7CE0B8; color: var(--ink); }
+.cell.near { background: #FFE14D; color: var(--ink); }
+.cell.miss { background: var(--marker); color: #fff; }
+.cell.unknown { background: var(--sleeve); color: #4A5568; }
+
+/* leyenda */
+.legend { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #fff; text-align: center; }
+.legend h2 { margin: 0; font-weight: 700; }
+.legend ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend .cell { min-height: 30px; width: 30px; padding: 0; font: 900 16px/1 var(--f-display); }
+.legend .small { margin: 0; }
+
+/* acierto */
+.daily-won { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(20px, 4vw, 48px); width: 100%; padding: 26px; border-radius: 14px; background: rgba(52, 4, 14, .55); color: #fff; }
+.won-card { position: relative; width: min(220px, 56vw); aspect-ratio: 55 / 85; border: 6px solid #fff; border-radius: 12px; overflow: hidden; transform: rotate(-3deg); box-shadow: 0 14px 0 -6px rgba(0, 0, 0, .3); }
+.won-card canvas { display: block; width: 100%; height: 100%; }
+.won-card .tag { color: var(--ink); font-size: 18px; }
+.won-text { flex: 0 1 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.won-text h2 { margin: 0; font-family: var(--f-display); font-stretch: 115%; font-weight: 900; font-size: clamp(30px, 5vw, 44px); line-height: 1; }
+.won-text p { margin: 0; }
+.won-stats { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 4px 0; }
+.won-stats div { display: flex; flex-direction: column-reverse; }
+.won-stats dt { font-size: 13px; opacity: .8; }
+.won-stats dd { margin: 0; font: 900 28px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.won-text a.sticker { display: inline-flex; align-items: center; text-decoration: none; }
+.won-credit { width: auto; text-align: left; }
+.won-credit a, .legend a { color: inherit; }
+
+@media (max-width: 560px) {
+  .daily-input { flex-direction: column; align-items: stretch; }
+  .daily-input .picker input { margin-bottom: 0; }
+  .board { --cols: 64px repeat(8, minmax(84px, 1fr)); min-width: 780px; padding: 12px; }
+  .card.mini { width: 64px; }
+}

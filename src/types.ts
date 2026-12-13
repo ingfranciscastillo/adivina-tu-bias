@@ -140,6 +140,10 @@ export interface KpoppingIdol {
   schools?: string[];
   // servicio militar: ya lo terminó o lo está haciendo
   military?: 'served' | 'serving';
+  // debut como idol, en su primer grupo o como solista
+  debut?: string;
+  // agencia con la que tiene contrato hoy
+  company?: string;
   // cuántos usuarios de Kpopping lo tienen de bias
   bias: number;
   // nombre artístico, solo cuando el nuestro es su nombre completo ("Kim Hyunjin" → "HyunJin")

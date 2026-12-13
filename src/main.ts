@@ -4,18 +4,13 @@ import '@fontsource-variable/mona-sans/standard.css';
 import '@fontsource/patrick-hand/latin-400.css';
 import { gsap } from 'gsap';
 import { Game, questionTableInSlices } from './engine.ts';
-import { prepare, buildQuestions } from './questions.ts';
+import { buildQuestions } from './questions.ts';
 import { renderPortrait } from './halftone.ts';
 import { shareImage, shareText } from './share.ts';
 import { biasPicker, type Picker } from './picker.ts';
-import { detectLang, saveLang, langPath, STRINGS, LANG_NAMES, type Lang } from './i18n.ts';
-import type { AnswerKey, Dataset, Idol, KpoppingFile, PositionsFile, TraitsFile, UnitsFile, Question } from './types.ts';
-
-function $<T extends Element = HTMLElement>(sel: string): T {
-  const el = document.querySelector<T>(sel);
-  if (!el) throw new Error(`Falta el elemento ${sel}`);
-  return el;
-}
+import { detectLang, langPath, dailyPath, STRINGS } from './i18n.ts';
+import { $, applyLang, fillCredits, fillPhotoCredit, link, loadGameData } from './page.ts';
+import type { AnswerKey, Dataset, Idol, KpoppingFile, Question } from './types.ts';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const t = (s: number): number => (reduce ? 0 : s);
@@ -66,46 +61,9 @@ let rotatePaused = false;
 
 const lang = detectLang();
 const T = STRINGS[lang];
-applyLang();
+applyLang(lang, T, T, langPath);
+$<HTMLAnchorElement>('#to-daily').href = dailyPath(lang);
 void boot();
-
-// textos fijos de la página: cada elemento dice qué texto lleva con data-i18n (contenido),
-// data-i18n-label (aria-label), data-i18n-placeholder o data-i18n-title
-function applyLang(): void {
-  document.documentElement.lang = lang;
-  document.title = T.title;
-  document.querySelector('meta[name="description"]')?.setAttribute('content', T.description);
-  const text = (key: string | undefined) => {
-    const v = key ? (key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], T)) : null;
-    return typeof v === 'string' ? v : null;
-  };
-  for (const [attr, set] of [
-    ['i18n', (el: HTMLElement, v: string) => { el.textContent = v; }],
-    ['i18nLabel', (el: HTMLElement, v: string) => el.setAttribute('aria-label', v)],
-    ['i18nPlaceholder', (el: HTMLElement, v: string) => el.setAttribute('placeholder', v)],
-    ['i18nTitle', (el: HTMLElement, v: string) => el.setAttribute('title', v)],
-  ] as const) {
-    const sel = `[data-${attr.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}]`;
-    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      const v = text(el.dataset[attr]);
-      if (v !== null) set(el, v);
-    }
-  }
-  const select = $<HTMLSelectElement>('#lang');
-  // en el celular la cabecera no tiene lugar para "Português": se ve el código y el nombre queda para el lector de pantalla
-  const short = matchMedia('(max-width: 560px)').matches;
-  select.replaceChildren(...(Object.keys(LANG_NAMES) as Lang[]).map((l) => {
-    const o = new Option(short ? l.toUpperCase() : LANG_NAMES[l], l, l === lang, l === lang);
-    o.setAttribute('aria-label', LANG_NAMES[l]);
-    return o;
-  }));
-  // cambiar de idioma recarga: las preguntas y la partida se arman en el idioma elegido
-  select.addEventListener('change', () => {
-    const next = select.value as Lang;
-    saveLang(next);
-    location.assign(new URL(langPath(next), location.origin));
-  });
-}
 
 function needGame(): Game {
   if (!game) throw new Error('El juego no está listo');
@@ -119,28 +77,16 @@ function idolById(id: string): Idol {
 }
 
 async function boot(): Promise<void> {
-  try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/idols.json`);
-    if (!res.ok) throw new Error(String(res.status));
-    data = (await res.json()) as Dataset;
-  } catch {
+  const loaded = await loadGameData();
+  if (!loaded) {
     setScreen('error');
     return;
   }
-  // sin posiciones el juego sigue: esas preguntas quedan como "no sabemos"
-  const optional = <T>(file: string) => fetch(`${import.meta.env.BASE_URL}data/${file}`)
-    .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
-    .catch(() => null);
-  const [positions, traits, units, kp] = await Promise.all([
-    optional<PositionsFile>('positions.json'), optional<TraitsFile>('traits.json'), optional<UnitsFile>('units.json'),
-    optional<KpoppingFile>('kpopping.json'),
-  ]);
-  kpopping = kp;
-  idols = prepare(data, positions, traits, units, kp);
+  ({ data, idols, kpopping } = loaded);
   byId = new Map(idols.map((i) => [i.id, i]));
   const questions = buildQuestions(idols, data.groups, lang);
   questionsById = new Map(questions.map((q) => [q.id, q]));
-  fillCredits();
+  fillCredits($('#credits-list'), idols, kpopping, T);
   picker = biasPicker($<HTMLInputElement>('#who'), $('#who-list'), idols, (file) => `${import.meta.env.BASE_URL}${file}`, T.notFound);
   slots = firstSlots();
   buildBinder();
@@ -419,7 +365,7 @@ function guess(idol: Idol): void {
   guessed = idol;
   void renderPortrait($<HTMLCanvasElement>('#reveal-canvas'), idol, { cell: 11 });
   $('#reveal-tag').textContent = idol.stage;
-  fillPhotoCredit($('#reveal-credit'), idol);
+  fillPhotoCredit($('#reveal-credit'), idol, T);
   fillPositions($('#reveal-positions'), idol);
   $('#reveal-kicker').textContent = T.guessKicker;
   $('#reveal-name').textContent = idol.stage;
@@ -606,24 +552,6 @@ function confetti(): void {
 /* ---------- textos, créditos, formulario ---------- */
 
 
-function link(href: string, text: string): HTMLAnchorElement {
-  const a = document.createElement('a');
-  a.href = href;
-  a.textContent = text;
-  a.rel = 'noopener';
-  a.target = '_blank';
-  return a;
-}
-
-// crédito de la foto bajo la carta revelada: autor, fuente, licencia y cambios, como piden las licencias CC
-function fillPhotoCredit(el: HTMLElement, idol: Idol): void {
-  el.replaceChildren();
-  const c = idol.photo?.credit;
-  if (!c) return;
-  el.append(link(c.url, T.photo), T.photoCredit(c.author),
-    c.licenseUrl ? link(c.licenseUrl, c.license) : c.license, T.photoCreditEnd);
-}
-
 // posiciones bajo la carta revelada, cada una enlazada al artículo que la menciona;
 // las de Kpopping comparten un solo enlace a su perfil
 function fillPositions(el: HTMLElement, idol: Idol): void {
@@ -640,32 +568,6 @@ function fillPositions(el: HTMLElement, idol: Idol): void {
     if (p.outlet) el.append(` (${p.outlet})`);
   });
   el.append('.');
-}
-
-function fillCredits(): void {
-  const ul = $('#credits-list');
-  if (idols.some((i) => i.positions)) {
-    const li = document.createElement('li');
-    li.textContent = T.creditsPositions;
-    ul.append(li);
-  }
-  if (kpopping) {
-    const li = document.createElement('li');
-    // la atribución "Data provided by Kpopping" va en inglés en todos los idiomas, como la piden
-    li.append('Data provided by Kpopping: ', T.creditsKpopping,
-      link('https://kpopping.com/devs/downloads', T.publicExport(kpopping.release)), T.from, link('https://kpopping.com', 'kpopping.com'), '.');
-    ul.append(li);
-  }
-  if (idols.some((i) => i.photo)) {
-    const li = document.createElement('li');
-    li.textContent = T.creditsPhotos;
-    ul.append(li);
-  }
-  if (idols.some((i) => !i.photo)) {
-    const li = document.createElement('li');
-    li.textContent = T.creditsSilhouettes;
-    ul.append(li);
-  }
 }
 
 // bias adivinados en este navegador, para el sello de la portada

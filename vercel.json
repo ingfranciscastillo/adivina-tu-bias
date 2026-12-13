@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     { "source": "/en", "destination": "/en/", "permanent": true },
-    { "source": "/pt", "destination": "/pt/", "permanent": true }
+    { "source": "/pt", "destination": "/pt/", "permanent": true },
+    { "source": "/diario", "destination": "/diario/", "permanent": true },
+    { "source": "/en/daily", "destination": "/en/daily/", "permanent": true },
+    { "source": "/pt/diario", "destination": "/pt/diario/", "permanent": true }
   ]
 }
