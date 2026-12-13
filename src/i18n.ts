@@ -212,9 +212,6 @@ const es = {
     shareText: (n: number, clues: number, grid: string, url: string) =>
       `Adiviné las Pistas del día N.º ${n} con ${plural(clues, 'pista', 'pistas')}\n${grid}\n${url}`,
     otherGame: 'Juega el Idol del día',
-    triesLeft: (n: number) => (n === 1 ? 'Te queda 1 intento.' : `Te quedan ${n} intentos.`),
-    lostKicker: 'Esta vez no',
-    lostIn: (n: number) => `Se acabaron los ${n} intentos.`,
     shareLost: (n: number, grid: string, url: string) => `No adiviné las Pistas del día N.º ${n}\n${grid}\n${url}`,
   },
   daily: {
@@ -252,6 +249,10 @@ const es = {
     shareText: (n: number, tries: number, grid: string, url: string) =>
       `Adiviné el Idol del día N.º ${n} en ${plural(tries, 'intento', 'intentos')}\n${grid}\n${url}`,
     otherGame: 'Ahora juega Pistas del día',
+    triesLeft: (n: number) => (n === 1 ? 'Te queda 1 intento.' : `Te quedan ${n} intentos.`),
+    lostKicker: 'Esta vez no',
+    lostIn: (n: number) => `Se acabaron los ${n} intentos.`,
+    shareLost: (n: number, grid: string, url: string) => `No adiviné el Idol del día N.º ${n}\n${grid}\n${url}`,
   },
 };
 
@@ -421,9 +422,6 @@ const en: Strings = {
     next: 'New clues in',
     shareText: (n, clues, grid, url) => `I guessed Daily clues No. ${n} with ${plural(clues, 'clue', 'clues')}\n${grid}\n${url}`,
     otherGame: 'Play Idol of the day',
-    triesLeft: (n) => (n === 1 ? 'You have 1 try left.' : `You have ${n} tries left.`),
-    lostKicker: 'Not this time',
-    lostIn: (n) => `You used all ${n} tries.`,
     shareLost: (n, grid, url) => `I couldn’t guess Daily clues No. ${n}\n${grid}\n${url}`,
   },
   daily: {
@@ -460,6 +458,10 @@ const en: Strings = {
     copied: 'Result copied.',
     shareText: (n, tries, grid, url) => `I guessed Idol of the day No. ${n} in ${plural(tries, 'try', 'tries')}\n${grid}\n${url}`,
     otherGame: 'Now play Daily clues',
+    triesLeft: (n) => (n === 1 ? 'You have 1 try left.' : `You have ${n} tries left.`),
+    lostKicker: 'Not this time',
+    lostIn: (n) => `You used all ${n} tries.`,
+    shareLost: (n, grid, url) => `I couldn’t guess Idol of the day No. ${n}\n${grid}\n${url}`,
   },
 };
 
@@ -627,9 +629,6 @@ const pt: Strings = {
     next: 'Novas pistas em',
     shareText: (n, clues, grid, url) => `Acertei as Pistas do dia N.º ${n} com ${plural(clues, 'pista', 'pistas')}\n${grid}\n${url}`,
     otherGame: 'Jogue o Idol do dia',
-    triesLeft: (n) => (n === 1 ? 'Resta 1 tentativa.' : `Restam ${n} tentativas.`),
-    lostKicker: 'Não foi dessa vez',
-    lostIn: (n) => `Acabaram as ${n} tentativas.`,
     shareLost: (n, grid, url) => `Não acertei as Pistas do dia N.º ${n}\n${grid}\n${url}`,
   },
   daily: {
@@ -666,6 +665,10 @@ const pt: Strings = {
     copied: 'Resultado copiado.',
     shareText: (n, tries, grid, url) => `Acertei o Idol do dia N.º ${n} em ${plural(tries, 'tentativa', 'tentativas')}\n${grid}\n${url}`,
     otherGame: 'Agora jogue as Pistas do dia',
+    triesLeft: (n) => (n === 1 ? 'Resta 1 tentativa.' : `Restam ${n} tentativas.`),
+    lostKicker: 'Não foi dessa vez',
+    lostIn: (n) => `Acabaram as ${n} tentativas.`,
+    shareLost: (n, grid, url) => `Não acertei o Idol do dia N.º ${n}\n${grid}\n${url}`,
   },
 };
 

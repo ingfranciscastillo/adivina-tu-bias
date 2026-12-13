@@ -8,7 +8,7 @@ import { renderPortrait } from '../halftone.ts';
 import { biasPicker } from '../picker.ts';
 import { dailyPath, detectLang, STRINGS } from '../i18n.ts';
 import { $, applyLang, fillCredits, fillPhotoCredit, loadGameData, modeLinks } from '../page.ts';
-import { readJson, recordWin, shareText, startCountdown, writeJson } from './storage.ts';
+import { readJson, recordLoss, recordWin, shareText, startCountdown, writeJson } from './storage.ts';
 import {
   COLUMNS, compare, dailyPool, dayNumber, factsOf, idolOfDay, puzzleNumber,
   type Cell, type Column, type Facts,
@@ -19,6 +19,8 @@ const STATE_KEY = 'adivina-tu-bias:diario';
 const STATS_KEY = 'adivina-tu-bias:diario-racha';
 // en el texto para compartir, como mucho estas filas: más no cabe en un mensaje
 const SHARE_ROWS = 8;
+// al décimo intento fallado, se pierde
+const MAX_TRIES = 10;
 const EMOJI: Record<Cell['verdict'], string> = { hit: '🟩', near: '🟨', miss: '🟥', unknown: '⬜' };
 
 interface State { day: number; guesses: string[] }
@@ -39,6 +41,8 @@ let byId = new Map<string, Idol>();
 let answer: Idol;
 let answerFacts: Facts;
 let state: State = { day, guesses: [] };
+const misses = () => state.guesses.filter((id) => id !== answer.id).length;
+const over = () => solved() || misses() >= MAX_TRIES;
 
 void boot();
 
@@ -90,12 +94,17 @@ async function boot(): Promise<void> {
       if (idol) guess(idol, false);
     }
   }
+  if (!over()) showTriesLeft();
+}
+
+function showTriesLeft(): void {
+  $('#tries-left').textContent = D.triesLeft(MAX_TRIES - misses());
 }
 
 function guess(idol: Idol, live: boolean): void {
   const status = $('#daily-status');
   status.textContent = '';
-  if (solved()) return;
+  if (over()) return;
   if (state.guesses.includes(idol.id) && live) {
     status.textContent = D.already;
     return;
@@ -107,7 +116,8 @@ function guess(idol: Idol, live: boolean): void {
     state.guesses.push(idol.id);
   }
   addRow(idol, live);
-  if (idol.id === answer.id) win(live);
+  if (over()) finish(live);
+  else if (live) showTriesLeft();
 }
 
 const solved = () => state.guesses.includes(answer.id);
@@ -178,16 +188,19 @@ function addRow(idol: Idol, live: boolean): void {
   }
 }
 
-/* ---------- acierto ---------- */
+/* ---------- final: acierto o intentos agotados ---------- */
 
-function win(live: boolean): void {
-  const stats = recordWin(STATS_KEY, day);
+function finish(live: boolean): void {
+  const won = solved();
+  const stats = won ? recordWin(STATS_KEY, day) : recordLoss(STATS_KEY, day);
+  $('#tries-left').textContent = '';
+  $('#won-kicker').textContent = won ? D.wonKicker : D.lostKicker;
   $('#daily-form').hidden = true;
   const panel = $('#daily-won');
   panel.hidden = false;
   $('#won-name').textContent = D.wonName(answer.stage);
   $('#won-tag').textContent = answer.stage;
-  $('#won-in').textContent = D.wonIn(state.guesses.length);
+  $('#won-in').textContent = won ? D.wonIn(state.guesses.length) : D.lostIn(MAX_TRIES);
   $('#stat-streak').textContent = String(stats.streak);
   $('#stat-best').textContent = String(stats.best);
   fillPhotoCredit($('#won-credit'), answer, T);
@@ -208,8 +221,9 @@ async function share(): Promise<void> {
     const cells = compare(factsOf(idol, kpopping), answerFacts);
     return COLUMNS.map((c) => EMOJI[cells[c].verdict]).join('');
   }).filter(Boolean);
-  // si son muchas, las primeras y la del acierto
+  // si son muchas, las primeras y la última
   const grid = rows.length > SHARE_ROWS ? [...rows.slice(0, SHARE_ROWS - 2), '…', rows[rows.length - 1]].join('\n') : rows.join('\n');
-  const text = D.shareText(puzzleNumber(day), state.guesses.length, grid, new URL(dailyPath(lang), location.origin).href);
+  const url = new URL(dailyPath(lang), location.origin).href;
+  const text = solved() ? D.shareText(puzzleNumber(day), state.guesses.length, grid, url) : D.shareLost(puzzleNumber(day), grid, url);
   await shareText(text, $('#share-status'), D.copied);
 }

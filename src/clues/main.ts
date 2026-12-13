@@ -107,7 +107,7 @@ function guess(idol: Idol, live: boolean): void {
 }
 
 function showTriesLeft(): void {
-  $('#tries-left').textContent = C.triesLeft(MAX_TRIES - misses());
+  $('#tries-left').textContent = D.triesLeft(MAX_TRIES - misses());
 }
 
 /* ---------- intentos fallados ---------- */
@@ -204,15 +204,15 @@ function openClue(clue: Clue, k: number): Node[] {
 
 function finish(live: boolean): void {
   const won = solved();
-  const stats = won ? recordWin(STATS_KEY, day) : recordLoss(STATS_KEY);
+  const stats = won ? recordWin(STATS_KEY, day) : recordLoss(STATS_KEY, day);
   $('#tries-left').textContent = '';
-  $('#won-kicker').textContent = won ? D.wonKicker : C.lostKicker;
+  $('#won-kicker').textContent = won ? D.wonKicker : D.lostKicker;
   $('#daily-form').hidden = true;
   const panel = $('#daily-won');
   panel.hidden = false;
   $('#won-name').textContent = D.wonName(answer.stage);
   $('#won-tag').textContent = answer.stage;
-  $('#won-in').textContent = won ? C.wonIn(cluesUsed()) : C.lostIn(MAX_TRIES);
+  $('#won-in').textContent = won ? C.wonIn(cluesUsed()) : D.lostIn(MAX_TRIES);
   $('#stat-streak').textContent = String(stats.streak);
   $('#stat-best').textContent = String(stats.best);
   fillPhotoCredit($('#won-credit'), answer, T);

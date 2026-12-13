@@ -32,10 +32,10 @@ export function recordWin(key: string, day: number): Stats {
   return stats;
 }
 
-// se acabaron los intentos: la racha vuelve a cero
-export function recordLoss(key: string): Stats {
+// se acabaron los intentos: la racha vuelve a cero (salvo que hoy ya se haya ganado)
+export function recordLoss(key: string, day: number): Stats {
   const stats = readJson<Stats>(key) ?? { streak: 0, best: 0, lastWin: null, wins: 0 };
-  stats.streak = 0;
+  if (stats.lastWin !== day) stats.streak = 0;
   writeJson(key, stats);
   return stats;
 }
