@@ -9,7 +9,8 @@
 .daily-intro b { font-family: var(--f-display); font-stretch: 110%; font-weight: 800; font-size: 20px; }
 
 /* buscador */
-.daily-form { width: min(560px, 100%); padding: 22px 22px 16px; }
+/* la lista de sugerencias tiene que quedar sobre el tablero, que va después */
+.daily-form { position: relative; z-index: 5; width: min(560px, 100%); padding: 22px 22px 16px; }
 .daily-input { display: flex; gap: 12px; align-items: flex-start; }
 .daily-input .picker { flex: 1; }
 .daily-input .sticker { flex: none; }
